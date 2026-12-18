@@ -1,0 +1,86 @@
+LINUX_GUEST_STARTED
+Linux (none) 6.12.115-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 10:34:06 x86_64 GNU/Linux
+ld.so (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.
+There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.
+GNU C Library (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+>>> SHA-256 of ELF binary
+313c93fe947bb3ba7613b56de9636aefa4eb9ef7ded6e6dac1cda71c7f02878c  ./yolo26
+>>> Linux dynamic dependencies
+	linux-vdso.so.1 (0x00007f486fb6c000)
+	libm.so.6 => /lib/libm.so.6 (0x00007f486ef0d000)
+	libpthread.so.0 => /lib/libpthread.so.0 (0x00007f486ef08000)
+	libc.so.6 => /lib/libc.so.6 (0x00007f486ed26000)
+	libdl.so.2 => /lib/libdl.so.2 (0x00007f486ed21000)
+	/lib64/ld-linux-x86-64.so.2 => /lib/ld-linux-x86-64.so.2 (0x00007f486fb6e000)
+>>> yolo26 --help
+YOLO26 · Rust / XiyiML CPU + Vulkan · SafeTensors
+
+[1m[4mUsage:[0m [1myolo26[0m [OPTIONS] <COMMAND>
+
+[1m[4mCommands:[0m
+  [1mdevices[0m  List available XiyiML Vulkan adapters
+  [1minfo[0m     Compare scales or print one architecture
+  [1mpredict[0m  Prediction for a single image or a directory
+  [1mval[0m      Evaluate a YOLO dataset YAML
+  [1mtrain[0m    Train, fine-tune or resume a model
+  [1mexport[0m   Fold BatchNorm and remove training-only branches
+  [1mhelp[0m     Print this message or the help of the given subcommand(s)
+
+[1m[4mOptions:[0m
+      [1m--task[0m <TASK>        Inferred from the SafeTensors head if left unspecified [possible values: detect, segment, pose, obb, semantic]
+      [1m--device[0m <DEVICE>    XiyiML execution backend [default: cpu] [possible values: cpu, gpu]
+      [1m--adapter[0m <ADAPTER>  Match the Vulkan adapter name, e.g. 3050
+      [1m--threads[0m <THREADS>  XiyiML CPU worker threads
+  [1m-h[0m, [1m--help[0m               Print help
+  [1m-V[0m, [1m--version[0m            Print version
+>>> yolo26 info --scale n
+ id   from           repeat  module         channels
+  0   [-1]               1   Conv           16
+  1   [-1]               1   Conv           32
+  2   [-1]               1   C3k2           64
+  3   [-1]               1   Conv           64
+  4   [-1]               1   C3k2           128
+  5   [-1]               1   Conv           128
+  6   [-1]               1   C3k2           128
+  7   [-1]               1   Conv           256
+  8   [-1]               1   C3k2           256
+  9   [-1]               1   SPPF           256
+ 10   [-1]               1   C2PSA          256
+ 11   [-1]               1   nn.Upsample    256
+ 12   [-1, 6]            1   Concat         384
+ 13   [-1]               1   C3k2           128
+ 14   [-1]               1   nn.Upsample    128
+ 15   [-1, 4]            1   Concat         256
+ 16   [-1]               1   C3k2           64
+ 17   [-1]               1   Conv           64
+ 18   [-1, 13]           1   Concat         192
+ 19   [-1]               1   C3k2           128
+ 20   [-1]               1   Conv           128
+ 21   [-1, 10]           1   Concat         384
+ 22   [-1]               1   C3k2           256
+ 23   [16, 19, 22]       1   Detect         84
+YOLO26n   nc=80   train=2572280   deploy=2408932
+>>> One training and one validation image from COCO8
+>>> yolo26 train --model weights/yolo26n.safetensors --data cfg/datasets/coco8.yaml --imgsz 64 --batch 1 --epochs 1 --optimizer sgd --no-augment --out trained
+Transferred YOLO26n weights
+YOLO26n | 80 classes | 1 train, 1 val | Sgd lr0=0.01 | trained
+epoch 1/1 batch 1/1 loss=11.84466 lr=0.0100000
+detect P=0.66667 R=1.00000 mAP50=0.75000 mAP50-95=0.30000
+>>> yolo26 export --model trained/weights/best.safetensors --out deployed.safetensors
+2408932 parameters · deployed.safetensors
+179de8ccff86939b4dbec391c9419429522baade2b47250015f22a5b8cb805d9  trained/weights/best.safetensors
+403ab15c93b616e90334781881ee79be63a5b08924910344c08344b8ca2aa982  trained/weights/last.safetensors
+9a989f1f0e3556d6db26aa873647b0016b6d42986256c867e65000cce3df0fb2  deployed.safetensors
+>>> yolo26 predict --model deployed.safetensors --source datasets/coco8/images/val/000000000036.jpg --imgsz 128 --out final
+datasets/coco8/images/val/000000000036.jpg · 2 detect · 2124.0 ms
+  umbrella 0.8860 [5.481205, 53.97784, 460.83386, 492.56918]
+  person 0.8664 [174.99088, 159.12584, 473.6607, 638.11053]
+final
+54627e48e98dfe210956bcc144df65d3311a10efb9b5c9bed75c880b9e64cbf6  final/0000_000000000036.png
+dfc787367a666c1f5dcc6c08f404413d25e4beae9ea72ec1bd69851dfa10d35a  final/predictions.json
+>>> training, export and deployed prediction passed
+YOLO26_GUEST_STATUS=0
+[   13.954836] reboot: Power down

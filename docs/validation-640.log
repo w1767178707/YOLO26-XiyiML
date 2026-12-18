@@ -1,0 +1,25 @@
+yolo26n   4 images   detect P=0.93252 R=0.62076 mAP50=0.90744 mAP50-95=0.70088
+yolo26n-seg   4 images   segment P=0.86890 R=0.60079 mAP50=0.81515 mAP50-95=0.55391 | box P=0.95092 R=0.61745 mAP50=0.89321 mAP50-95=0.64929
+yolo26n-pose   4 images   pose P=1.00000 R=0.70698 mAP50=0.79098 mAP50-95=0.47026 | box P=0.93959 R=0.85714 mAP50=0.92532 mAP50-95=0.69243
+yolo26n-obb   4 images   obb P=0.96249 R=0.93532 mAP50=1.00000 mAP50-95=0.90198
+yolo26n-sem   4 images   pixel accuracy=0.93868 mIoU=0.52877
+yolo26s   4 images   detect P=0.82824 R=0.78333 mAP50=0.86767 mAP50-95=0.66899
+yolo26s-seg   4 images   segment P=0.75930 R=0.81667 mAP50=0.83158 mAP50-95=0.58905 | box P=0.81117 R=0.93636 mAP50=0.96925 mAP50-95=0.72698
+yolo26s-pose   4 images   pose P=0.85647 R=0.64286 mAP50=0.73007 mAP50-95=0.47070 | box P=0.86059 R=0.92857 mAP50=0.92162 mAP50-95=0.70427
+yolo26s-obb   4 images   obb P=0.94519 R=1.00000 mAP50=1.00000 mAP50-95=0.87937
+yolo26s-sem   4 images   pixel accuracy=0.95522 mIoU=0.57906
+yolo26m   4 images   detect P=0.84378 R=0.89754 mAP50=0.96947 mAP50-95=0.75435
+yolo26m-seg   4 images   segment P=0.92056 R=0.84195 mAP50=0.87561 mAP50-95=0.56867 | box P=0.90446 R=0.85388 mAP50=0.94774 mAP50-95=0.72342
+yolo26m-pose   4 images   pose P=0.98854 R=0.92857 mAP50=0.98240 mAP50-95=0.55813 | box P=0.98854 R=0.92857 mAP50=0.92079 mAP50-95=0.74870
+yolo26m-obb   4 images   obb P=0.97756 R=1.00000 mAP50=1.00000 mAP50-95=0.91007
+yolo26m-sem   4 images   pixel accuracy=0.96329 mIoU=0.61191
+yolo26l   4 images   detect P=0.82525 R=0.94065 mAP50=0.97525 mAP50-95=0.73406
+yolo26l-seg   4 images   segment P=0.82111 R=0.81662 mAP50=0.85470 mAP50-95=0.57836 | box P=0.85447 R=0.83329 mAP50=0.93403 mAP50-95=0.70493
+yolo26l-pose   4 images   pose P=1.00000 R=0.99364 mAP50=1.00000 mAP50-95=0.64898 | box P=0.92809 R=0.92236 mAP50=0.94664 mAP50-95=0.78613
+yolo26l-obb   4 images   obb P=0.95147 R=1.00000 mAP50=1.00000 mAP50-95=0.91081
+yolo26l-sem   4 images   pixel accuracy=0.96393 mIoU=0.63185
+yolo26x   4 images   detect P=0.88359 R=0.84447 mAP50=0.93399 mAP50-95=0.75191
+yolo26x-seg   4 images   segment P=0.83861 R=0.85355 mAP50=0.91007 mAP50-95=0.63619 | box P=0.85330 R=0.93868 mAP50=0.98185 mAP50-95=0.76359
+yolo26x-pose   4 images   pose P=0.99090 R=0.92857 mAP50=0.99472 mAP50-95=0.70408 | box P=0.94853 R=0.85714 mAP50=0.91155 mAP50-95=0.79309
+yolo26x-obb   4 images   obb P=0.92732 R=0.98771 mAP50=1.00000 mAP50-95=0.90165
+yolo26x-sem   4 images   pixel accuracy=0.96592 mIoU=0.64895

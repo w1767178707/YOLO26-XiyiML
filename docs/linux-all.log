@@ -1,0 +1,108 @@
+LINUX_GUEST_STARTED
+Linux (none) 6.12.115-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 10:34:06 x86_64 GNU/Linux
+ld.so (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.
+There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.
+GNU C Library (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+>>> SHA-256 of ELF binary
+313c93fe947bb3ba7613b56de9636aefa4eb9ef7ded6e6dac1cda71c7f02878c  ./yolo26
+>>> Linux dynamic dependencies
+	linux-vdso.so.1 (0x00007f4223ca1000)
+	libm.so.6 => /lib/libm.so.6 (0x00007f4223042000)
+	libpthread.so.0 => /lib/libpthread.so.0 (0x00007f422303d000)
+	libc.so.6 => /lib/libc.so.6 (0x00007f4222e5b000)
+	libdl.so.2 => /lib/libdl.so.2 (0x00007f4222e56000)
+	/lib64/ld-linux-x86-64.so.2 => /lib/ld-linux-x86-64.so.2 (0x00007f4223ca3000)
+>>> yolo26 --help
+YOLO26 · Rust / XiyiML CPU + Vulkan · SafeTensors
+
+[1m[4mUsage:[0m [1myolo26[0m [OPTIONS] <COMMAND>
+
+[1m[4mCommands:[0m
+  [1mdevices[0m  List available XiyiML Vulkan adapters
+  [1minfo[0m     Compare scales or print one architecture
+  [1mpredict[0m  Prediction for a single image or a directory
+  [1mval[0m      Evaluate a YOLO dataset YAML
+  [1mtrain[0m    Train, fine-tune or resume a model
+  [1mexport[0m   Fold BatchNorm and remove training-only branches
+  [1mhelp[0m     Print this message or the help of the given subcommand(s)
+
+[1m[4mOptions:[0m
+      [1m--task[0m <TASK>        Inferred from the SafeTensors head if left unspecified [possible values: detect, segment, pose, obb, semantic]
+      [1m--device[0m <DEVICE>    XiyiML execution backend [default: cpu] [possible values: cpu, gpu]
+      [1m--adapter[0m <ADAPTER>  Match the Vulkan adapter name, e.g. 3050
+      [1m--threads[0m <THREADS>  XiyiML CPU worker threads
+  [1m-h[0m, [1m--help[0m               Print help
+  [1m-V[0m, [1m--version[0m            Print version
+>>> yolo26 info --scale n
+ id   from           repeat  module         channels
+  0   [-1]               1   Conv           16
+  1   [-1]               1   Conv           32
+  2   [-1]               1   C3k2           64
+  3   [-1]               1   Conv           64
+  4   [-1]               1   C3k2           128
+  5   [-1]               1   Conv           128
+  6   [-1]               1   C3k2           128
+  7   [-1]               1   Conv           256
+  8   [-1]               1   C3k2           256
+  9   [-1]               1   SPPF           256
+ 10   [-1]               1   C2PSA          256
+ 11   [-1]               1   nn.Upsample    256
+ 12   [-1, 6]            1   Concat         384
+ 13   [-1]               1   C3k2           128
+ 14   [-1]               1   nn.Upsample    128
+ 15   [-1, 4]            1   Concat         256
+ 16   [-1]               1   C3k2           64
+ 17   [-1]               1   Conv           64
+ 18   [-1, 13]           1   Concat         192
+ 19   [-1]               1   C3k2           128
+ 20   [-1]               1   Conv           128
+ 21   [-1, 10]           1   Concat         384
+ 22   [-1]               1   C3k2           256
+ 23   [16, 19, 22]       1   Detect         84
+YOLO26n   nc=80   train=2572280   deploy=2408932
+>>> yolo26 predict --model weights/yolo26n.safetensors --source detect-000000000036.jpg --imgsz 128 --out /work/detect
+detect-000000000036.jpg · 2 detect · 2264.5 ms
+  umbrella 0.8941 [5.67461, 55.38926, 458.395, 491.48956]
+  person 0.8648 [175.64471, 166.05637, 471.88724, 636.166]
+/work/detect
+bc5cfef14aed9c4fcefb7b1eaff8460d897d893fa487a8f2e588e0b162e6a635  /work/detect/0000_detect-000000000036.png
+52623201ddffaf1f8c72a7ae2501f320c272c64e35e7506ac00e623696d19a70  /work/detect/predictions.json
+>>> predict detect passed
+>>> yolo26 predict --model weights/yolo26n-seg.safetensors --source seg-000000000036.jpg --imgsz 128 --out /work/seg
+seg-000000000036.jpg · 2 segment · 4490.1 ms
+  person 0.8876 [175.39568, 156.57593, 473.67737, 637.5621]
+  umbrella 0.7670 [4.968891, 55.98446, 443.93387, 494.26154]
+/work/seg
+6fcf14561c5af7dd5782a548c631763bcfada65ef9d1488116f1efe82481853f  /work/seg/0000_seg-000000000036.png
+09c5f73176f60bbd242f5d5234a95cb9291e3799676b5fbb48c568d8e8fd9cd9  /work/seg/0000_seg-000000000036_mask_000.png
+df88520230718d0ce304e7157122a791dbc485e059814ec950113a64b4de95cd  /work/seg/0000_seg-000000000036_mask_001.png
+4165b170ebf924290e795f1fd0c5e4df9caa0ad6baf10d127de40b9ec0c962c3  /work/seg/predictions.json
+>>> predict seg passed
+>>> yolo26 predict --model weights/yolo26n-pose.safetensors --source pose-000000000110.jpg --imgsz 128 --out /work/pose
+pose-000000000110.jpg · 2 pose · 2692.2 ms
+  person 0.8585 [229.78827, 0.0, 639.77264, 460.69394]
+  person 0.6890 [0.0, 131.68605, 251.0534, 400.4016]
+/work/pose
+ec5e6f3b2bb018dc1e925190cb96043d0d97e1b543eec2fa2bb0ed72fbf34e77  /work/pose/0000_pose-000000000110.png
+89e102889a15c9e4643fafa1ed93444efeb67dfa62242214559318f63df598c6  /work/pose/predictions.json
+>>> predict pose passed
+>>> yolo26 predict --model weights/yolo26n-obb.safetensors --source obb-P1470__1024__3296___1648.jpg --imgsz 128 --out /work/obb
+obb-P1470__1024__3296___1648.jpg · 2 obb · 2662.5 ms
+  basketball court 0.3216 [796.96985, 15.758644, 910.0443, 178.22351]
+  basketball court 0.2641 [931.509, 15.431053, 1024.0, 160.98495]
+/work/obb
+62134d0fa71ab1a6eb5cf9dfb8d18ec9295fd982af0e190d12c396bcafabe0a3  /work/obb/0000_obb-P1470__1024__3296___1648.png
+673a2cbb78f27e021de44f0d0a2fd3c826edff667ee669f730f092002c6c0de6  /work/obb/predictions.json
+>>> predict obb passed
+>>> yolo26 predict --model weights/yolo26n-sem.safetensors --source sem-aachen_000004_000019.png --imgsz 128 --out /work/sem
+sem-aachen_000004_000019.png · 10 classes · 2086.8 ms
+/work/sem
+3d9436a0388e0b810c49827bbf0b2a5953a8d7aad9714ac3906febb4da0fc2d2  /work/sem/0000_sem-aachen_000004_000019.png
+8ee74209dad8948682d45fe0e31f23811938bf1147bf2108e51956c13f67330c  /work/sem/0000_sem-aachen_000004_000019_ids.png
+64d08fed662ee4a050ecf203a1a1aac5fb97bb6f3a0de6dbb8b09f9b67fba9c7  /work/sem/predictions.json
+>>> predict sem passed
+YOLO26_GUEST_STATUS=0
+[   25.163788] reboot: Power down

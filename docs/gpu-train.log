@@ -1,0 +1,85 @@
+>>> detect train
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+Transferred YOLO26n weights
+YOLO26n | 80 classes | 4 train, 4 val | AdamW lr0=0.000119 | target/real/train-detect
+epoch 1/1 batch 1/2 loss=18.39691 lr=0.0001190
+epoch 1/1 batch 2/2 loss=16.02551 lr=0.0001190
+detect P=0.59978 R=0.26667 mAP50=0.47957 mAP50-95=0.37000
+>>> detect resume
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+YOLO26n | 80 classes | 4 train, 4 val | AdamW lr0=0.000119 | target/real/train-detect
+epoch 2/2 batch 1/2 loss=18.26858 lr=0.0000601
+epoch 2/2 batch 2/2 loss=16.71060 lr=0.0000601
+detect P=0.61905 R=0.26667 mAP50=0.36689 mAP50-95=0.28011
+>>> detect export
+2408932 parameters · target/real/train-detect/deploy.safetensors
+>>> detect deploy
+4 images   detect P=0.61905 R=0.26667 mAP50=0.36689 mAP50-95=0.28011
+>>> segment train
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+Transferred YOLO26n weights
+YOLO26n-seg | 80 classes | 4 train, 4 val | AdamW lr0=0.000119 | target/real/train-segment
+epoch 1/1 batch 1/2 loss=26.56606 lr=0.0001190
+epoch 1/1 batch 2/2 loss=28.34707 lr=0.0001190
+segment P=0.26997 R=0.35000 mAP50=0.35299 mAP50-95=0.22952 | box P=0.40196 R=0.43333 mAP50=0.47315 mAP50-95=0.25890
+>>> segment resume
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+YOLO26n-seg | 80 classes | 4 train, 4 val | AdamW lr0=0.000119 | target/real/train-segment
+epoch 2/2 batch 1/2 loss=27.41028 lr=0.0000601
+epoch 2/2 batch 2/2 loss=25.44253 lr=0.0000601
+segment P=0.47615 R=0.35000 mAP50=0.35292 mAP50-95=0.22952 | box P=0.44127 R=0.43333 mAP50=0.48120 mAP50-95=0.26302
+>>> segment export
+2722980 parameters · target/real/train-segment/deploy.safetensors
+>>> segment deploy
+4 images   segment P=0.47615 R=0.35000 mAP50=0.35292 mAP50-95=0.22952 | box P=0.44127 R=0.43333 mAP50=0.48120 mAP50-95=0.26302
+>>> pose train
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+Transferred YOLO26n weights
+YOLO26n-pose | 1 classes | 4 train, 4 val | AdamW lr0=0.002 | target/real/train-pose
+epoch 1/1 batch 1/2 loss=79.33188 lr=0.0020000
+epoch 1/1 batch 2/2 loss=58.53642 lr=0.0020000
+pose P=0.61543 R=0.14286 mAP50=0.09901 mAP50-95=0.03762 | box P=0.84330 R=0.38704 mAP50=0.36492 mAP50-95=0.24064
+>>> pose resume
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+YOLO26n-pose | 1 classes | 4 train, 4 val | AdamW lr0=0.002 | target/real/train-pose
+epoch 2/2 batch 1/2 loss=61.30276 lr=0.0010100
+epoch 2/2 batch 2/2 loss=51.31556 lr=0.0010100
+pose P=0.60448 R=0.14286 mAP50=0.09901 mAP50-95=0.02277 | box P=0.83040 R=0.35086 mAP50=0.39132 mAP50-95=0.24149
+>>> pose export
+2926494 parameters · target/real/train-pose/deploy.safetensors
+>>> pose deploy
+4 images   pose P=0.60448 R=0.14286 mAP50=0.09901 mAP50-95=0.02277 | box P=0.83040 R=0.35086 mAP50=0.39132 mAP50-95=0.24149
+>>> obb train
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+Transferred YOLO26n weights
+YOLO26n-obb | 15 classes | 4 train, 4 val | AdamW lr0=0.000526 | target/real/train-obb
+epoch 1/1 batch 1/2 loss=20.44385 lr=0.0005260
+epoch 1/1 batch 2/2 loss=22.37439 lr=0.0005260
+obb P=0.59660 R=0.22222 mAP50=0.62178 mAP50-95=0.38492
+>>> obb resume
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+YOLO26n-obb | 15 classes | 4 train, 4 val | AdamW lr0=0.000526 | target/real/train-obb
+epoch 2/2 batch 1/2 loss=24.13038 lr=0.0002656
+epoch 2/2 batch 2/2 loss=16.07209 lr=0.0002656
+obb P=0.47619 R=0.66667 mAP50=0.62178 mAP50-95=0.36254
+>>> obb export
+2449332 parameters · target/real/train-obb/deploy.safetensors
+>>> obb deploy
+4 images   obb P=0.47619 R=0.66667 mAP50=0.62178 mAP50-95=0.36254
+>>> semantic train
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+Transferred YOLO26n weights
+YOLO26n-sem | 19 classes | 4 train, 4 val | AdamW lr0=0.000435 | target/real/train-semantic
+epoch 1/1 batch 1/2 loss=13.43989 lr=0.0004350
+epoch 1/1 batch 2/2 loss=9.59710 lr=0.0004350
+pixel accuracy=0.77026 mIoU=0.21126
+>>> semantic resume
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU
+YOLO26n-sem | 19 classes | 4 train, 4 val | AdamW lr0=0.000435 | target/real/train-semantic
+epoch 2/2 batch 1/2 loss=9.74029 lr=0.0002197
+epoch 2/2 batch 2/2 loss=9.26712 lr=0.0002197
+pixel accuracy=0.77013 mIoU=0.20835
+>>> semantic export
+1552795 parameters · target/real/train-semantic/deploy.safetensors
+>>> semantic deploy
+4 images   pixel accuracy=0.77013 mIoU=0.20835

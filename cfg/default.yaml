@@ -1,0 +1,18 @@
+# YOLO26. CPU-friendly batch size, absolute or cwd-relative paths.
+task: detect
+scale: n
+data: cfg/datasets/coco8.yaml
+epochs: 100
+batch: 2
+imgsz: 640
+seed: 0
+# null selects the optimizer and its initial learning rate automatically.
+optimizer: null
+lr0: null
+lrf: 0.01
+momentum: 0.937
+weight_decay: 0.0005
+warmup_epochs: 3.0
+close_mosaic: 10
+augment: true
+nbs: 64

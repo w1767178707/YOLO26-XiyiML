@@ -1,0 +1,16 @@
+/target/
+/runs/
+/weights/
+/datasets/
+/bin/
+/dist/
+*.safetensors
+*.tmp
+*.zip
+*.zip.sha256
+*.part
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

@@ -1,0 +1,47 @@
+LINUX_GUEST_STARTED
+Linux (none) 6.12.115-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 10:34:06 x86_64 GNU/Linux
+ld.so (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.
+There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.
+GNU C Library (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+>>> SHA-256 of ELF binary
+313c93fe947bb3ba7613b56de9636aefa4eb9ef7ded6e6dac1cda71c7f02878c  ./yolo26
+>>> Linux dynamic dependencies
+	linux-vdso.so.1 (0x00007f0d32c48000)
+	libm.so.6 => /lib/libm.so.6 (0x00007f0d31fe9000)
+	libpthread.so.0 => /lib/libpthread.so.0 (0x00007f0d31fe4000)
+	libc.so.6 => /lib/libc.so.6 (0x00007f0d31e02000)
+	libdl.so.2 => /lib/libdl.so.2 (0x00007f0d31dfd000)
+	/lib64/ld-linux-x86-64.so.2 => /lib/ld-linux-x86-64.so.2 (0x00007f0d32c4a000)
+>>> obb training and validation on dota8
+>>> train P1142__1024__0___824 / val P1470__1024__3296___1648
+0650a7032e63fa345ea189e7fe52e431a0f181a0be9c1c9ff02b395b2a977c31  weights/yolo26n-obb.safetensors
+>>> ./yolo26 train --model weights/yolo26n-obb.safetensors --data cfg/datasets/dota8.yaml --imgsz 64 --batch 1 --epochs 1 --optimizer sgd --no-augment --out train-obb
+Transferred YOLO26n weights
+YOLO26n-obb | 15 classes | 1 train, 1 val | Sgd lr0=0.01 | train-obb
+epoch 1/1 batch 1/1 loss=10.38715 lr=0.0100000
+obb P=0.00000 R=0.00000 mAP50=0.00000 mAP50-95=0.00000
+>>> ./yolo26 export --model train-obb/weights/best.safetensors --out deploy-obb.safetensors
+2449332 parameters · deploy-obb.safetensors
+97f8bf4fe5106b2044fb711b8b5a0a506cc150258c601f8f2f0e756e8dbf0676  train-obb/weights/best.safetensors
+78c9524b84a09497b02ad48e1c504a038e8b669229bdbad642e30cf58e22c78a  train-obb/weights/last.safetensors
+e035a555eb7a591857e912c87281bc2fe246c2b63450ceea158f5c51e745cbad  deploy-obb.safetensors
+>>> ./yolo26 predict --model deploy-obb.safetensors --source datasets/dota8/images/val/P1470__1024__3296___1648.jpg --imgsz 128 --conf 0.01 --out check-obb
+datasets/dota8/images/val/P1470__1024__3296___1648.jpg · 9 obb · 2476.9 ms
+  basketball court 0.1704 [795.72314, 14.479752, 912.31824, 188.39206]
+  basketball court 0.1417 [930.74664, 12.262726, 1024.0, 168.2509]
+  basketball court 0.0372 [938.7721, 4.051956, 1024.0, 108.442856]
+  basketball court 0.0368 [914.7668, 12.416687, 1017.24457, 182.3309]
+  ship 0.0335 [664.9279, 8.620209, 793.56903, 201.01044]
+  basketball court 0.0223 [664.9279, 8.620209, 793.56903, 201.01044]
+  soccer ball field 0.0190 [212.12341, 0.0, 678.7849, 227.84236]
+  basketball court 0.0153 [788.4709, 12.766998, 916.0391, 186.13956]
+  basketball court 0.0153 [891.8718, 4.972679, 1003.9337, 100.317085]
+check-obb
+02660fdd176a1044e97724079b216cba22bf80089ddafc1129d8395c56cfac5d  check-obb/0000_P1470__1024__3296___1648.png
+04cc17c447ea7b758fda7be5f3d5a66e2ca86166ca70ddbd65d4712edde22cee  check-obb/predictions.json
+>>> obb training, export and deployed prediction passed
+YOLO26_GUEST_STATUS=0
+[   16.547311] reboot: Power down

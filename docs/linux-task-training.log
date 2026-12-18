@@ -1,0 +1,102 @@
+LINUX_GUEST_STARTED
+Linux (none) 6.12.115-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 10:34:06 x86_64 GNU/Linux
+ld.so (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.
+There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.
+GNU C Library (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+>>> SHA-256 of ELF binary
+313c93fe947bb3ba7613b56de9636aefa4eb9ef7ded6e6dac1cda71c7f02878c  ./yolo26
+>>> Linux dynamic dependencies
+	linux-vdso.so.1 (0x00007fd172393000)
+	libm.so.6 => /lib/libm.so.6 (0x00007fd171734000)
+	libpthread.so.0 => /lib/libpthread.so.0 (0x00007fd17172f000)
+	libc.so.6 => /lib/libc.so.6 (0x00007fd17154d000)
+	libdl.so.2 => /lib/libdl.so.2 (0x00007fd171548000)
+	/lib64/ld-linux-x86-64.so.2 => /lib/ld-linux-x86-64.so.2 (0x00007fd172395000)
+>>> seg training and validation on coco8-seg
+>>> train 000000000009 / val 000000000036
+38f2845b3a29cf3f58daffb062df25cc6f357d9e9796fcbde7f4913b53a8c248  weights/yolo26n-seg.safetensors
+>>> ./yolo26 train --model weights/yolo26n-seg.safetensors --data cfg/datasets/coco8-seg.yaml --imgsz 64 --batch 1 --epochs 1 --optimizer sgd --no-augment --out train-seg
+Transferred YOLO26n weights
+YOLO26n-seg | 80 classes | 1 train, 1 val | Sgd lr0=0.01 | train-seg
+epoch 1/1 batch 1/1 loss=17.95573 lr=0.0100000
+segment P=0.24545 R=0.50000 mAP50=0.25000 mAP50-95=0.14167 | box P=0.24545 R=0.50000 mAP50=0.25000 mAP50-95=0.15000
+>>> ./yolo26 export --model train-seg/weights/best.safetensors --out deploy-seg.safetensors
+2722980 parameters · deploy-seg.safetensors
+f9d26d490be1b1471809b61361ff0bd5035f7cf4bb62078582780dc75776856b  train-seg/weights/best.safetensors
+bfa2e0277e4b22b1b764fa20c454f8e36b3c089a65a4e3386e91f4fd32dbe897  train-seg/weights/last.safetensors
+19c0e4b4f55a64cb3a12c08bc0630621e8e28c691657df142eca07b04630b74a  deploy-seg.safetensors
+>>> ./yolo26 predict --model deploy-seg.safetensors --source datasets/coco8-seg/images/val/000000000036.jpg --imgsz 128 --out check-seg
+datasets/coco8-seg/images/val/000000000036.jpg · 2 segment · 4412.2 ms
+  person 0.8850 [173.72139, 152.05125, 476.08734, 639.9464]
+  umbrella 0.7817 [4.0356827, 55.492077, 445.2382, 497.49905]
+check-seg
+e09519829af8219b1e0694c8060395d4b1fdcd7f831079d9083649e7b9141f63  check-seg/0000_000000000036.png
+ffe413a4501ddfe93d4364bb05b2ef8ff27ce85f6aecaa80286280cdb608f563  check-seg/0000_000000000036_mask_000.png
+baf3e62eecb5dfd5eec342be3a656068e637e8404baf00d3f59d2fef002b068b  check-seg/0000_000000000036_mask_001.png
+b0a6ca0515c701f889b02dae0a0ec033925bcc3cf3fa84ec02dab52c59415dbb  check-seg/predictions.json
+>>> seg training, export and deployed prediction passed
+>>> pose training and validation on coco8-pose
+>>> train 000000000036 / val 000000000110
+4a6ef8c8033f9813eb58095c134c5ae8fb5147a37f5a291e66c25103762e0f54  weights/yolo26n-pose.safetensors
+>>> ./yolo26 train --model weights/yolo26n-pose.safetensors --data cfg/datasets/coco8-pose.yaml --imgsz 64 --batch 1 --epochs 1 --optimizer sgd --no-augment --out train-pose
+Transferred YOLO26n weights
+YOLO26n-pose | 1 classes | 1 train, 1 val | Sgd lr0=0.01 | train-pose
+epoch 1/1 batch 1/1 loss=25.31744 lr=0.0100000
+pose P=0.18182 R=0.25000 mAP50=0.16549 mAP50-95=0.02023 | box P=0.18182 R=0.25000 mAP50=0.17162 mAP50-95=0.11707
+>>> ./yolo26 export --model train-pose/weights/best.safetensors --out deploy-pose.safetensors
+2926494 parameters · deploy-pose.safetensors
+49f2cbe7321575a0a6453958b2d27fa2adb82fddcccfd4763f2eb572b14ed2cd  train-pose/weights/best.safetensors
+24dd2324cbd2e7eb2de66c1cceca5a88c27bcb6f1a2689b823aa87f67e678a20  train-pose/weights/last.safetensors
+7b962a2d81db7d3dadc22d89a581f85d2388e36bee065754a35a901392b5088b  deploy-pose.safetensors
+>>> ./yolo26 predict --model deploy-pose.safetensors --source datasets/coco8-pose/images/val/000000000110.jpg --imgsz 128 --out check-pose
+datasets/coco8-pose/images/val/000000000110.jpg · 2 pose · 2401.7 ms
+  person 0.8483 [223.75725, 0.0, 640.0, 459.9681]
+  person 0.6580 [0.0, 128.89145, 253.6174, 401.04904]
+check-pose
+9102eb4e81e316c9ddc1f2bee89538c7d92488fae6fb0af36272d7585ac0383c  check-pose/0000_000000000110.png
+702b49d55c216e0eb395fe80982fced64793236d68f77a89df367c039ac63346  check-pose/predictions.json
+>>> pose training, export and deployed prediction passed
+>>> obb training and validation on dota8
+>>> train P1142__1024__0___824 / val P1470__1024__3296___1648
+0650a7032e63fa345ea189e7fe52e431a0f181a0be9c1c9ff02b395b2a977c31  weights/yolo26n-obb.safetensors
+>>> ./yolo26 train --model weights/yolo26n-obb.safetensors --data cfg/datasets/dota8.yaml --imgsz 64 --batch 1 --epochs 1 --optimizer sgd --no-augment --out train-obb
+Transferred YOLO26n weights
+YOLO26n-obb | 15 classes | 1 train, 1 val | Sgd lr0=0.01 | train-obb
+epoch 1/1 batch 1/1 loss=10.38715 lr=0.0100000
+obb P=0.00000 R=0.00000 mAP50=0.00000 mAP50-95=0.00000
+>>> ./yolo26 export --model train-obb/weights/best.safetensors --out deploy-obb.safetensors
+2449332 parameters · deploy-obb.safetensors
+97f8bf4fe5106b2044fb711b8b5a0a506cc150258c601f8f2f0e756e8dbf0676  train-obb/weights/best.safetensors
+78c9524b84a09497b02ad48e1c504a038e8b669229bdbad642e30cf58e22c78a  train-obb/weights/last.safetensors
+e035a555eb7a591857e912c87281bc2fe246c2b63450ceea158f5c51e745cbad  deploy-obb.safetensors
+>>> ./yolo26 predict --model deploy-obb.safetensors --source datasets/dota8/images/val/P1470__1024__3296___1648.jpg --imgsz 128 --out check-obb
+datasets/dota8/images/val/P1470__1024__3296___1648.jpg · 0 obb · 2311.7 ms
+check-obb
+a479eeee1a3bf0cd81fd193cb8f3affea2bc41475fc2e6c22b39df4d5b3b90de  check-obb/0000_P1470__1024__3296___1648.png
+30b89ac434238a7d1204b61fdd9b663517a4501e903bf18b617af9076cd27e5d  check-obb/predictions.json
+>>> obb training, export and deployed prediction passed
+>>> sem training and validation on cityscapes8
+>>> train aachen_000000_000019 / val aachen_000004_000019
+8af8463360c73b99202db13729f23ddd5c5b050ea0f440cb8940421de989606c  weights/yolo26n-sem.safetensors
+>>> ./yolo26 train --model weights/yolo26n-sem.safetensors --data cfg/datasets/cityscapes8.yaml --imgsz 64 --batch 1 --epochs 1 --optimizer sgd --no-augment --out train-sem
+Transferred YOLO26n weights
+YOLO26n-sem | 19 classes | 1 train, 1 val | Sgd lr0=0.01 | train-sem
+epoch 1/1 batch 1/1 loss=2.94882 lr=0.0100000
+pixel accuracy=0.42081 mIoU=0.05851
+>>> ./yolo26 export --model train-sem/weights/best.safetensors --out deploy-sem.safetensors
+1552795 parameters · deploy-sem.safetensors
+4e414a543e800bef3d703ac5b864f11185ae78267db1ccf0b4be991d3adca7f2  train-sem/weights/best.safetensors
+7c522bbc9143285956c2ac4a04aa3df9cc4fb54fa8fafecc07f230a1b3bc2e18  train-sem/weights/last.safetensors
+08e92074334f7250136041f4a5548b87a63d5bee8c5dc0f60f165334be2b49b9  deploy-sem.safetensors
+>>> ./yolo26 predict --model deploy-sem.safetensors --source datasets/cityscapes8/images/val/aachen_000004_000019.png --imgsz 128 --out check-sem
+datasets/cityscapes8/images/val/aachen_000004_000019.png · 10 classes · 2052.3 ms
+check-sem
+538c6e6ff891ff9499641ca3a9ec50259a970c96ff2bfa8316b006dc0ea7b275  check-sem/0000_aachen_000004_000019.png
+d6daf32cccbd5915cc036ce84d3505ad35a39ffd829e1227114cca165f037c13  check-sem/0000_aachen_000004_000019_ids.png
+1bab8c5c690ac8925a88ca8670e439ba30b325028bc7d2c0946e1a76be1de645  check-sem/predictions.json
+>>> sem training, export and deployed prediction passed
+YOLO26_GUEST_STATUS=0
+[   57.498605] reboot: Power down

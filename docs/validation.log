@@ -1,0 +1,202 @@
+   Compiling yolo26 v0.1.0 (.)
+    Finished `release` profile [optimized] target(s) in 11.55s
+     Running unittests src\lib.rs (target\release\build\yolo26/71bcd7acf73c0b17\out\yolo26-71bcd7acf73c0b17.exe)
+
+running 44 tests
+test data::task_tests::clips_and_rasterizes_a_concave_instance ... ok
+test data::task_tests::metrics_use_geometry_and_ignore_unannotated_joints ... ok
+coco8-seg train labels 13 AP 1
+coco8-seg val labels 17 AP 1
+coco8-pose train labels 7 AP 1
+coco8-pose val labels 14 AP 1
+dota8 train labels 125 AP 1
+dota8 val labels 8 AP 1
+test data::task_tests::official_task_datasets ... ok
+test data::task_tests::oriented_fit_uses_pixel_aspect_and_flip_preserves_shape ... ok
+test data::task_tests::pose_visibility_follows_crop_and_joint_permutation ... ok
+test data::task_tests::restore_and_draw_all_geometry ... ok
+test data::task_tests::semantic_polygons_binary_masks_and_auto_discovery ... ok
+test data::tests::english_labels_and_numeric_fallback ... ok
+test data::tests::odd_padding_and_narrow_images ... ok
+test data::tests::reads_batched_rgb_and_augments_consistently ... ok
+test data::tests::validates_classes_and_normalized_boxes ... ok
+test detect::tests::obb26_rotates_offsets_before_angle_normalization ... ok
+test detect::tests::pose26_uses_raw_offsets_and_sigmoid_visibility ... ok
+test detect::tests::prototype_mask_combines_coefficients_then_crops ... ok
+test detect::tests::two_classes_at_same_anchor_survive ... ok
+test loss::checks::invisible_joints_use_box_assignment_and_zero_flow ... ok
+test loss::checks::no_instances_keeps_zero_gradients_connected ... ok
+test loss::checks::obb_loss_and_gradients ... ok
+test loss::checks::overlapping_masks_and_empty_second_image ... ok
+test loss::checks::pose_loss_and_gradients ... ok
+test loss::checks::pose_without_visibility_logits ... ok
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Segment loss 25.414302825927734 vs 25.41440200805664, gradient L1 218510.95295499737 vs 218519.1330907089
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Pose loss 63.5840950012207 vs 63.58402633666992, gradient L1 228766.83384365536 vs 228725.64168464916
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Obb loss 18.001380920410156 vs 18.001367568969727, gradient L1 64271.42117326284 vs 64274.195011707845
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Semantic loss 31.872314453125 vs 31.872331619262695, gradient L1 136282.03025353624 vs 136282.85622216787
+test loss::checks::pretrained_task_losses_on_vulkan ... ok
+test loss::checks::rotated_assignment_enlarges_short_sides_and_filters_tiny_objects ... ok
+test loss::checks::segment_loss_and_gradients ... ok
+test loss::tests::empty_batch_bce_and_progressive_weights ... ok
+test loss::tests::rectangular_batch_box_l1_and_detached_assignment ... ok
+test loss::tests::rejects_invalid_gt_and_head_shapes ... ok
+test loss::tests::small_target_window_does_not_change_regression_box ... ok
+test loss::tests::topk_then_resolve_conflict_then_top_one ... ok
+test metrics::tests::background_false_positive_precedes_true_positive ... ok
+test metrics::tests::duplicate_cannot_claim_same_target_twice ... ok
+test metrics::tests::independent_matches_per_threshold_and_class ... ok
+test metrics::tests::perfect_and_unseen_classes ... ok
+test model::gpu::tests::transpose_multi_output_and_cache ... ok
+test optim::tests::checkpoint_continuation_matches_uninterrupted_training ... ok
+test optim::tests::clipping_is_global_and_adamw_decay_is_decoupled ... ok
+test optim::tests::head_boost_and_bias_warmup_exclude_backbone_cv3 ... ok
+test optim::tests::hybrid_order_and_shape_scaling ... ok
+test semantic::tests::all_ignored_stays_in_graph_and_ties_choose_zero ... ok
+test semantic::tests::binary_reference ... ok
+test semantic::tests::cityscapes_reference ... ok
+test semantic::tests::metrics_accumulate_over_images_and_ignore_absent_classes ... ok
+test semantic::tests::multiclass_reference ... ok
+test weights::tests::transfer_preserves_hidden_channels_and_maps_rows ... Matched 1/2 classes by name
+ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.34s
+
+     Running unittests src\main.rs (target\release\build\yolo26/97032914214ee7f4\out\yolo26-97032914214ee7f4.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\gpu.rs (target\release\build\yolo26/310836fdac1d7c22\out\gpu-310836fdac1d7c22.exe)
+
+running 2 tests
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Detect forward and input gradient agree
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Segment forward and input gradient agree
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Pose forward and input gradient agree
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Obb forward and input gradient agree
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Semantic forward and input gradient agree
+test all_heads_and_input_gradients ... ok
+NVIDIA GeForce RTX 3050 Ti Laptop GPU CPU loss 11.665683, Vulkan loss 11.665583
+test training_backward_and_inference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.75s
+
+     Running tests\model.rs (target\release\build\yolo26/e6e0699e16cd3902\out\model-e6e0699e16cd3902.exe)
+
+running 5 tests
+test all_scales ... ok
+YOLO26s backward ok
+YOLO26m backward ok
+YOLO26l backward ok
+YOLO26x backward ok
+test larger_models_backprop ... ok
+E2ELoss 19.413497924804688, max gradient error 0.00000013033479584478869
+test loss_and_gradient_parity ... ok
+YOLO26n deploy=false params=2572280 max=0.0001602 mean=0.0000058
+YOLO26n deploy=true params=2408932 max=0.0001564 mean=0.0000057
+YOLO26s deploy=false params=10009784 max=0.0001450 mean=0.0000057
+YOLO26s deploy=true params=9496140 max=0.0001335 mean=0.0000057
+YOLO26m deploy=false params=21896248 max=0.0001297 mean=0.0000053
+YOLO26m deploy=true params=20411132 max=0.0000763 mean=0.0000050
+YOLO26l deploy=false params=26299704 max=0.0000572 mean=0.0000038
+YOLO26l deploy=true params=24807420 max=0.0000401 mean=0.0000037
+YOLO26x deploy=false params=58993368 max=0.0000439 mean=0.0000036
+YOLO26x deploy=true params=55725948 max=0.0000362 mean=0.0000035
+test parity ... ok
+test train_backprop ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.53s
+
+     Running tests\tasks.rs (target\release\build\yolo26/e1354f23812286b1\out\tasks-e1354f23812286b1.exe)
+
+running 3 tests
+n-seg deployed=false max=0.0003271 mean=0.0000023
+n-seg deployed=true max=0.0003138 mean=0.0000022
+n-pose deployed=false max=0.0000381 mean=0.0000012
+n-pose deployed=true max=0.0000391 mean=0.0000011
+n-obb deployed=false max=0.0000458 mean=0.0000030
+n-obb deployed=true max=0.0000458 mean=0.0000030
+n-sem deployed=false max=0.0000100 mean=0.0000020
+n-sem deployed=true max=0.0000132 mean=0.0000022
+s-seg deployed=false max=0.0003910 mean=0.0000030
+s-seg deployed=true max=0.0003567 mean=0.0000028
+s-pose deployed=false max=0.0000763 mean=0.0000008
+s-pose deployed=true max=0.0000763 mean=0.0000007
+s-obb deployed=false max=0.0000248 mean=0.0000030
+s-obb deployed=true max=0.0000267 mean=0.0000028
+s-sem deployed=false max=0.0000105 mean=0.0000015
+s-sem deployed=true max=0.0000095 mean=0.0000014
+m-seg deployed=false max=0.0001240 mean=0.0000024
+m-seg deployed=true max=0.0001888 mean=0.0000026
+m-pose deployed=false max=0.0000162 mean=0.0000009
+m-pose deployed=true max=0.0000143 mean=0.0000010
+m-obb deployed=false max=0.0000229 mean=0.0000030
+m-obb deployed=true max=0.0000210 mean=0.0000026
+m-sem deployed=false max=0.0000095 mean=0.0000015
+m-sem deployed=true max=0.0000095 mean=0.0000015
+l-seg deployed=false max=0.0001183 mean=0.0000022
+l-seg deployed=true max=0.0001297 mean=0.0000023
+l-pose deployed=false max=0.0000916 mean=0.0000011
+l-pose deployed=true max=0.0000877 mean=0.0000012
+l-obb deployed=false max=0.0001011 mean=0.0000033
+l-obb deployed=true max=0.0001488 mean=0.0000037
+l-sem deployed=false max=0.0000134 mean=0.0000016
+l-sem deployed=true max=0.0000134 mean=0.0000017
+x-seg deployed=false max=0.0000877 mean=0.0000016
+x-seg deployed=true max=0.0000744 mean=0.0000016
+x-pose deployed=false max=0.0000753 mean=0.0000008
+x-pose deployed=true max=0.0001888 mean=0.0000008
+x-obb deployed=false max=0.0000801 mean=0.0000030
+x-obb deployed=true max=0.0000954 mean=0.0000032
+x-sem deployed=false max=0.0000076 mean=0.0000016
+x-sem deployed=true max=0.0000086 mean=0.0000016
+test task_parity ... ok
+NVIDIA GeForce RTX 3050 Ti Laptop GPU
+yolo26n loss=17.940731 gradient L1=300063.427
+yolo26n-seg loss=29.207125 gradient L1=212057.180
+yolo26n-pose loss=50.589325 gradient L1=612869.734
+yolo26n-obb loss=24.372517 gradient L1=118966.942
+yolo26n-sem loss=17.604511 gradient L1=183179.037
+yolo26s loss=18.396938 gradient L1=711987.712
+yolo26s-seg loss=27.253128 gradient L1=1056028.909
+yolo26s-pose loss=48.024441 gradient L1=4330967.016
+yolo26s-obb loss=25.066042 gradient L1=628455.603
+yolo26s-sem loss=6.821959 gradient L1=395591.696
+yolo26m loss=17.288418 gradient L1=1301739.767
+yolo26m-seg loss=24.703341 gradient L1=3739687.317
+yolo26m-pose loss=34.967209 gradient L1=4722116.317
+yolo26m-obb loss=26.246681 gradient L1=1305202.087
+yolo26m-sem loss=8.895390 gradient L1=709340.634
+yolo26l loss=15.199459 gradient L1=2986685.220
+yolo26l-seg loss=24.821754 gradient L1=4829786.880
+yolo26l-pose loss=37.448418 gradient L1=2748940.110
+yolo26l-obb loss=25.872948 gradient L1=1048886.049
+yolo26l-sem loss=9.270258 gradient L1=1141000.586
+yolo26x loss=14.434845 gradient L1=2630740.518
+yolo26x-seg loss=24.248632 gradient L1=5749749.287
+yolo26x-pose loss=35.650864 gradient L1=10110253.639
+yolo26x-obb loss=25.050720 gradient L1=1400799.165
+yolo26x-sem loss=9.285757 gradient L1=1768741.060
+test train_all_heads_and_scales_on_gpu ... ok
+test transfer_new_taxonomies_and_keypoints ... Matched 1/2 classes by name
+Matched 1/2 classes by name
+Matched 1/2 classes by name
+Matched 1/2 classes by name
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.76s
+
+     Running tests\workflow.rs (target\release\build\yolo26/e95eebb71519404c\out\workflow-e95eebb71519404c.exe)
+
+running 3 tests
+test rejects_non_native_weights ... ok
+test task_checkpoints_and_exports ... ok
+test train_resume_export_predict ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.94s
+
+   Doc-tests yolo26
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

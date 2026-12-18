@@ -1,0 +1,26 @@
+name: Windows and Linux
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --release --all-targets -- -D warnings
+      - run: cargo build --locked --release
+      - run: cargo test --locked --release -- --test-threads=1
+      - run: cargo test --locked --release --no-default-features -- --test-threads=1
+      - name: Check all five tasks without external weights or hardware
+        shell: bash
+        run: |
+          for task in detect segment pose obb semantic; do
+              cargo run --locked --release -- "$task" info --scale n
+          done
