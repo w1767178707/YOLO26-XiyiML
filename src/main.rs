@@ -9,7 +9,7 @@ use yolo26::{
     Scale, Task, Yolo26,
     data::{self, Dataset},
     detect,
-    engine::{self, Config},
+    engine::{self, Config, TrainOptions},
     model::gpu,
     optim::Kind,
     semantic, weights,
@@ -31,9 +31,13 @@ struct Cli {
     /// XiyiML execution backend
     #[arg(long, global = true, default_value = "cpu")]
     device: Device,
-    /// Match the Vulkan adapter name, e.g. 3050
-    #[arg(long, global = true)]
-    adapter: Option<String>,
+    /// Vulkan name substring or #index. For training, separate GPUs with commas.
+    #[arg(long, global = true, value_delimiter = ',')]
+    adapter: Vec<String>,
+    /// Use native F16 attention products on supported Vulkan GPUs
+    #[arg(long, global = true, action = clap::ArgAction::Set, num_args = 0..=1,
+        require_equals = true, default_missing_value = "true", default_value_t = false)]
+    amp: bool,
     /// XiyiML CPU worker threads
     #[arg(long, global = true)]
     threads: Option<usize>,
@@ -119,6 +123,10 @@ struct Train {
     seed: Option<u64>,
     #[arg(long, value_enum, ignore_case = true)]
     optimizer: Option<Kind>,
+    /// Run AdamW or SGD and EMA on a single Vulkan GPU
+    #[arg(long, action = clap::ArgAction::Set, num_args = 0..=1,
+        require_equals = true, default_missing_value = "true", default_value_t = false)]
+    gpu_optimizer: bool,
     #[arg(long)]
     lr0: Option<f64>,
     #[arg(long)]
@@ -167,7 +175,7 @@ fn open_model(path: Option<PathBuf>, task: Option<Task>) -> Result<(Yolo26, Vec<
     Ok((m, names))
 }
 
-fn train(args: Train, task: Option<Task>) -> Result<()> {
+fn train(args: Train, task: Option<Task>, options: TrainOptions) -> Result<()> {
     let explicit_cfg = args.cfg.is_some();
     let init = args
         .resume
@@ -264,7 +272,7 @@ fn train(args: Train, task: Option<Task>) -> Result<()> {
         "refusing to overwrite a different experiment in {}",
         out.display()
     );
-    engine::train(cfg, init, args.resume.is_some(), &out)
+    engine::train_with_options(cfg, init, args.resume.is_some(), &out, options)
 }
 
 fn predict(
@@ -405,9 +413,9 @@ fn color(id: u8) -> [u8; 3] {
         .copied()
         .unwrap_or_else(|| [93, 167, 239].map(|v| id.wrapping_mul(v)))
 }
-fn main() -> Result<()> {
+fn normalize_args(argv: impl IntoIterator<Item = std::ffi::OsString>) -> Vec<std::ffi::OsString> {
     // Accept both Cargo-style flags and the common 'detect predict model=... source=...' form.
-    let mut argv = std::env::args_os();
+    let mut argv = argv.into_iter();
     let mut parsed = vec![argv.next().unwrap()];
     for (i, arg) in argv.enumerate() {
         if i == 0
@@ -426,26 +434,71 @@ fn main() -> Result<()> {
             parsed.push(arg);
         }
     }
-    let cli = Cli::parse_from(parsed);
+    parsed
+}
+
+impl Cli {
+    fn validate(&self) -> Result<()> {
+        let training = matches!(self.cmd, Command::Train(_));
+        let gpu = matches!(self.device, Device::Gpu);
+        ensure!(
+            gpu || self.adapter.is_empty(),
+            "--adapter requires --device gpu"
+        );
+        ensure!(
+            self.adapter.iter().all(|s| !s.trim().is_empty()),
+            "empty GPU selector"
+        );
+        ensure!(
+            training || self.adapter.len() <= 1,
+            "multiple GPUs are supported only for training"
+        );
+        ensure!(gpu || !self.amp, "--amp requires --device gpu");
+        ensure!(
+            !self.amp
+                || matches!(
+                    self.cmd,
+                    Command::Predict { .. } | Command::Val { .. } | Command::Train(_)
+                ),
+            "--amp is available for train, predict and val"
+        );
+        if let Command::Train(args) = &self.cmd
+            && args.gpu_optimizer
+        {
+            ensure!(gpu, "--gpu-optimizer requires --device gpu");
+            ensure!(
+                self.adapter.len() <= 1,
+                "--gpu-optimizer requires a single GPU"
+            );
+            ensure!(
+                args.optimizer != Some(Kind::MuSgd),
+                "--gpu-optimizer supports AdamW and SGD only"
+            );
+        }
+        Ok(())
+    }
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse_from(normalize_args(std::env::args_os()));
+    cli.validate()?;
     if let Some(n) = cli.threads {
         xiyiml::cpu::set_num_threads(n)?;
     }
-    let _session = match cli.device {
-        Device::Gpu => {
-            let session = gpu::enable(cli.adapter.as_deref())?;
-            eprintln!("XiyiML Vulkan · {session}");
+    let task = cli.task;
+    let _session = match (&cli.cmd, cli.device) {
+        (Command::Train(_), _) | (_, Device::Cpu) => None,
+        (_, Device::Gpu) => {
+            let session =
+                gpu::enable_with_precision(cli.adapter.first().map(String::as_str), cli.amp)?;
+            eprintln!("XiyiML Vulkan · {session} · AMP={}", cli.amp);
             Some(session)
         }
-        Device::Cpu => {
-            ensure!(cli.adapter.is_none(), "--adapter requires --device gpu");
-            None
-        }
     };
-    let task = cli.task;
     match cli.cmd {
         Command::Devices => {
-            for name in gpu::devices()? {
-                println!("{name}");
+            for (i, name) in gpu::devices()?.iter().enumerate() {
+                println!("#{i} {name}");
             }
             Ok(())
         }
@@ -478,7 +531,14 @@ fn main() -> Result<()> {
             }
             Ok(())
         }
-        Command::Train(args) => train(args, task),
+        Command::Train(args) => {
+            let options = TrainOptions {
+                adapters: matches!(cli.device, Device::Gpu).then_some(cli.adapter),
+                amp: cli.amp,
+                gpu_optimizer: args.gpu_optimizer,
+            };
+            train(args, task, options)
+        }
         Command::Predict {
             model,
             source,
@@ -520,6 +580,54 @@ fn main() -> Result<()> {
             weights::save(&out, &weights::snapshot(&deploy, &names)?)?;
             println!("{} parameters · {}", deploy.num_parameters(), out.display());
             Ok(())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(args: &str) -> Result<Cli> {
+        let parsed = normalize_args(args.split_whitespace().map(Into::into));
+        let cli = Cli::try_parse_from(parsed)?;
+        cli.validate()?;
+        Ok(cli)
+    }
+
+    #[test]
+    fn training_flags_accept_both_cli_styles() -> Result<()> {
+        for cmd in [
+            "yolo26 train --device gpu --adapter #0 --amp --gpu-optimizer",
+            "yolo26 pose train device=gpu adapter=#0 amp=true gpu_optimizer=true",
+        ] {
+            let cli = parse(cmd)?;
+            assert_eq!(cli.adapter, ["#0"]);
+            assert!(cli.amp);
+            assert!(matches!(cli.cmd, Command::Train(args) if args.gpu_optimizer));
+        }
+        let cpu = parse("yolo26 train amp=false gpu_optimizer=false")?;
+        assert!(!cpu.amp);
+        assert!(matches!(cpu.cmd, Command::Train(args) if !args.gpu_optimizer));
+        let multi = parse("yolo26 train device=vulkan adapter=#0,#1 amp=true")?;
+        assert_eq!(multi.adapter, ["#0", "#1"]);
+        assert!(parse("yolo26 val device=gpu amp=true")?.amp);
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_training_modes_fail_before_loading_a_model() {
+        for cmd in [
+            "yolo26 train --gpu-optimizer",
+            "yolo26 train amp=true",
+            "yolo26 train device=gpu gpu_optimizer=true optimizer=musgd",
+            "yolo26 train device=gpu gpu_optimizer=true adapter=#0,#1",
+            "yolo26 train device=gpu adapter=#0,",
+            "yolo26 val device=gpu adapter=#0,#1",
+            "yolo26 val device=gpu gpu_optimizer=true",
+            "yolo26 train amp=maybe",
+        ] {
+            assert!(parse(cmd).is_err(), "{cmd}");
         }
     }
 }

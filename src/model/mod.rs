@@ -291,10 +291,15 @@ impl Yolo26 {
             self.training && self.task != Task::Semantic,
             "expected unfused dual-head training mode"
         );
-        let mut outputs = self.run(x, true)?.into_iter();
+        Ok(self.training_outputs(self.forward_multi(&[x])?))
+    }
+
+    fn training_outputs(&self, maps: Vec<Tensor>) -> TrainingOutput {
+        debug_assert_eq!(maps.len(), self.train_outputs.len());
+        let mut outputs = maps.into_iter();
         let one2one = std::array::from_fn(|_| outputs.next().unwrap());
         let one2many = std::array::from_fn(|_| outputs.next().unwrap());
-        Ok(TrainingOutput {
+        TrainingOutput {
             one2one,
             one2many,
             task: self.task,
@@ -302,14 +307,14 @@ impl Yolo26 {
             keypoint_shape: self.keypoint_shape,
             proto: outputs.next(),
             semantic: outputs.next(),
-        })
+        }
     }
     pub fn infer_task(&self, x: &Tensor) -> Result<Predictions> {
         ensure!(
             !self.training && self.task != Task::Semantic,
             "expected eval mode for a detection-based model"
         );
-        let mut outputs = no_grad(|| self.run(x, false))?.into_iter();
+        let mut outputs = no_grad(|| self.forward_multi(&[x]))?.into_iter();
         Ok(Predictions {
             maps: std::array::from_fn(|_| outputs.next().unwrap()),
             proto: outputs.next(),
@@ -322,9 +327,9 @@ impl Yolo26 {
     pub fn semantic(&self, x: &Tensor) -> Result<(Tensor, Option<Tensor>)> {
         ensure!(self.task == Task::Semantic, "expected semantic model");
         let mut out = if self.training {
-            self.run(x, true)?
+            self.forward_multi(&[x])?
         } else {
-            no_grad(|| self.run(x, false))?
+            no_grad(|| self.forward_multi(&[x]))?
         }
         .into_iter();
         Ok((out.next().unwrap(), out.next()))
@@ -332,6 +337,19 @@ impl Yolo26 {
 }
 
 impl Module for Yolo26 {
+    /// Raw XiyiML output ports. P3/P4/P5 one-to-one maps precede the
+    /// training-only one-to-many maps, then mask prototypes and auxiliary
+    /// segmentation logits when present. Semantic models return main and
+    /// (only in training) auxiliary logits.
+    fn forward_multi(&self, inputs: &[&Tensor]) -> xiyiml::Result<Vec<Tensor>> {
+        let [input] = inputs else {
+            return Err(xiyiml::Error::InvalidArgument(
+                "YOLO26 expects exactly one RGB image batch".into(),
+            ));
+        };
+        self.run(input, self.training)
+    }
+
     /// Packed one-to-one predictions [B, 4 + nc + extras, anchors], before decode.
     fn forward(&self, x: &Tensor) -> xiyiml::Result<Tensor> {
         if self.training {
@@ -339,7 +357,7 @@ impl Module for Yolo26 {
                 "use forward_train() for dual-head training".into(),
             ));
         }
-        let mut maps = self.run(x, false)?.into_iter();
+        let mut maps = self.forward_multi(&[x])?.into_iter();
         if self.task == Task::Semantic {
             return Ok(maps.next().unwrap());
         }

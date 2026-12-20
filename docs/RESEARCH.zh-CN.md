@@ -1,6 +1,6 @@
 # YOLO26 与 XiyiML 技术核对
 
-核对日期为 2026 年 12 月 17 日。目标是用同一份网络定义构建 n、s、m、l、x 五个水平框检测器，使每个规格都能接收对应的预训练参数，训练时保留双分支，部署时只执行一对一分支。操作命令与本机运行结果见 [README](../README.md)。
+模型结构和训练配方的初次核对日期为 2026 年 12 月 17 日。本文保留当时使用的 YOLO26 参考版本，并将 XiyiML 依赖与执行路径更新至本工程 v0.2.0。五个规格共享网络定义，训练保留双分支，部署只执行一对一分支。操作命令见 [README](../README.md)。
 
 ## 1. 版本与范围
 
@@ -9,9 +9,9 @@
 | YOLO26 方法 | Jocher 等，[论文 v1](https://arxiv.org/html/2606.03748v1)，2026-06-02 | 架构动机、消融、训练配方和 COCO 基准 |
 | Ultralytics | [8.4.244 发布包](https://pypi.org/project/ultralytics/8.4.244/) 与 [同版本源码](https://github.com/ultralytics/ultralytics/tree/v8.4.244/ultralytics) | 固定模型解析、标签分配、损失和后处理的具体行为 |
 | 检测预训练权重 | [Ultralytics 官方模型库](https://huggingface.co/Ultralytics/YOLO26/tree/main) 与 [官方资产发布](https://github.com/ultralytics/assets/releases/tag/v8.4.0) | 核对模型命名、参数布局与实际权重。资产发布号和库版本号分别记录 |
-| XiyiML | [crates.io 0.1.4-alpha](https://crates.io/crates/xiyiml/0.1.4-alpha)、[注册表索引](https://index.crates.io/xi/yi/xiyiml) 与 [源码版本 44dd74c](https://github.com/w1767178707/XiyiML/tree/44dd74c92aad5ebb760b7aefa4169488e842d473) | 核对实际可调用的 Rust 接口及 CPU、GPU 包边界 |
+| XiyiML | [crates.io 0.1.5-alpha](https://crates.io/crates/xiyiml/0.1.5-alpha)、[官方预发布](https://github.com/w1767178707/XiyiML/releases/tag/v0.1.5-alpha) 与 [源码版本 55c42a7](https://github.com/w1767178707/XiyiML/tree/55c42a71c798733f642c27142b4dec244e13f61e) | 核对 Rust 接口、CPU 包、Vulkan 扩展与本地适配 |
 
-本次检索时，Cargo 索引中最新的 XiyiML 发布记录为 `0.1.4-alpha`，发布时间为北京时间 2026-12-17 18:00:02，要求 Rust 1.100 或更高版本。[Cargo.toml](../Cargo.toml) 精确锁版，[Cargo.lock](../Cargo.lock) 中的包校验值与本地下载的 crate 的 SHA-256 一致，均为 `f595195c7c2a4a3af76d043a7f1d72b4a8f282d3e818edaba6ecabeedf7693a8`。复核版本时应查注册表，在线文档的索引有时晚于版本发布。
+v0.2.0 将 [CPU 核心](../Cargo.toml) 和 [Vulkan 扩展](../vendor/xiyiml-gpu/Cargo.toml) 从 `0.1.4-alpha` 同步升级至 `0.1.5-alpha`，要求 Rust 1.100 或更高版本。[Cargo.lock](../Cargo.lock) 锁定 crates.io 的 CPU 包。Vulkan 扩展取自同一版本的官方源码压缩包。两份文件的 SHA-256 和本地修改清单见 [UPSTREAM.md](../vendor/xiyiml-gpu/UPSTREAM.md)。训练端沿用本项目的 SafeTensors 断点格式，预训练权重无需转换。
 
 本文重点说明 [P3–P5 Detect](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/cfg/models/26/yolo26.yaml#L7-L54) 的共同骨干和检测分支。2026 年 12 月 18 日增补了 [四项任务的结构、损失与验证](TASKS.zh-CN.md) 和 [GPU 实测](GPU.zh-CN.md)。当前支持检测、实例与语义分割、姿态和旋转框。分类、深度、开放词汇及 P2/P6 等其他变体没有纳入。
 
@@ -81,17 +81,25 @@
 
 ### CPU 与自动求导
 
-[框架源码](https://github.com/w1767178707/XiyiML/blob/44dd74c92aad5ebb760b7aefa4169488e842d473/src/ann_modules.rs) 提供张量、自动求导、卷积、归一化、优化器、检查点及 SafeTensors。工程在 Rust 内管理分支依赖与中间值生命周期，卷积、池化、上采样、矩阵乘法、softmax 和反向传播由 XiyiML 完成。模型输入为 RGB、NCHW、F32，高宽均为 32 的正整数倍。推理在 eval 模式下关闭梯度记录。
+[框架源码](https://github.com/w1767178707/XiyiML/tree/55c42a71c798733f642c27142b4dec244e13f61e/src) 提供张量、自动求导、卷积、归一化、优化器、检查点及 SafeTensors。工程在 Rust 内管理分支依赖与中间值生命周期，卷积、池化、上采样、矩阵乘法、softmax 和反向传播由 XiyiML 完成。模型输入为 RGB、NCHW、F32，高宽均为 32 的正整数倍。推理在 eval 模式下关闭梯度记录。
 
-[CPU 内核配置](https://github.com/w1767178707/XiyiML/blob/44dd74c92aad5ebb760b7aefa4169488e842d473/src/cpu.rs#L43-L118) 区分线程上限和矩阵乘法累加精度。x 的双头参数仅按 F32 存储约占 225 MiB，训练还需计入梯度、动量、激活、注意力和临时缓冲。权重文件大小无法代表训练所需内存。
+[模型](../src/model/mod.rs) 实现 XiyiML 的 [`Module::forward_multi`](https://github.com/w1767178707/XiyiML/blob/55c42a71c798733f642c27142b4dec244e13f61e/src/nn/mod.rs#L188)，接收一批图像 `&[&x]`。多输出接口保留各尺度、训练头和分割附加输出，顺序见[任务说明](TASKS.zh-CN.md)。单输出 `forward` 继续提供推理用拼接结果。调用两种接口会分别执行一次前向，训练中应复用同一组输出，避免重复推进 BN 统计量。
+
+[CPU 内核配置](https://github.com/w1767178707/XiyiML/blob/55c42a71c798733f642c27142b4dec244e13f61e/src/cpu.rs) 区分线程上限和矩阵乘法累加精度。x 的双头参数仅按 F32 存储约占 225 MiB，训练还需计入梯度、动量、激活、注意力和临时缓冲。权重文件大小无法代表训练所需内存。
 
 ### 原生权重与部署
 
-本工程只读写 `.safetensors`。[权重管理](../src/weights.rs) 通过 [XiyiML SafeTensors 接口](https://github.com/w1767178707/XiyiML/blob/44dd74c92aad5ebb760b7aefa4169488e842d473/src/safetensors.rs#L461-L487) 处理文件，校验名称、形状、类型和数值。五份检测预训练文件的元数据保留来源摘要 `source_sha256`，校验本地文件本身需另外计算文件摘要。部署时折叠 Conv 与 BatchNorm，只保留一对一头并冻结参数。需要继续训练时应保留双头权重和优化器状态。
+本工程只读写 `.safetensors`。[权重管理](../src/weights.rs) 通过 [XiyiML SafeTensors 接口](https://github.com/w1767178707/XiyiML/blob/55c42a71c798733f642c27142b4dec244e13f61e/src/safetensors.rs#L461-L487) 处理文件，校验名称、形状、类型和数值。五份检测预训练文件的元数据保留来源摘要 `source_sha256`，校验本地文件本身需另外计算文件摘要。部署时折叠 Conv 与 BatchNorm，只保留一对一头并冻结参数。需要继续训练时应保留双头权重和优化器状态。
 
 ### GPU 扩展的适配条件
 
-[GPU 扩展说明](https://github.com/w1767178707/XiyiML/blob/44dd74c92aad5ebb760b7aefa4169488e842d473/docs/gpu.md#L3-L55) 将 `xiyiml-gpu` 放在完整源码中，需要 Vulkan 计算设备、驱动、wgpu 和 WGSL。crates.io 的 CPU 包没有该扩展。[算子覆盖表](https://github.com/w1767178707/XiyiML/blob/44dd74c92aad5ebb760b7aefa4169488e842d473/docs/gpu-coverage.md) 说明图训练接口要求二维输出并支持特定损失。本工程将各层组成多输出图，通过 XiyiML 自定义求导接口连接设备端网络和 CPU 损失，覆盖空间注意力、双分支断梯度、多尺度输出和批归一化。标签分配和优化器保留在 CPU。已对照 Windows 实机上的前向结果、梯度、BN 状态和缓存读写，详见 [GPU 报告](GPU.zh-CN.md)。
+[上游 GPU 扩展](https://github.com/w1767178707/XiyiML/tree/55c42a71c798733f642c27142b4dec244e13f61e/crates/xiyiml-gpu) 通过 wgpu 和 WGSL 使用 Vulkan。YOLO26 的训练图保留一次前向中的激活，各输出按需接收梯度，支持多尺度预测、分割原型和一对一分支的 `detach`。执行路径的选择取决于训练需求。
+
+- 常规单卡路径使用 XiyiML 自定义求导接口，在 GPU 执行网络前向与反向，在 CPU 计算任务损失、裁剪梯度和更新参数。MuSGD 走这条路径或 CPU 训练。
+- 可选单卡驻留路径保留 GPU 权重、梯度、AdamW 或 Nesterov SGD 动量与动态 EMA，按参数组应用学习率和权重衰减。分类分支的 BCE 可在 GPU 计算。标签分配、其他任务损失和 Pose 的 RealNVP 仍在 CPU 执行。
+- 单机多卡使用独立的 Vulkan 会话和各卡本地 BN，CPU 汇总梯度并执行一次全局优化。各卡按本地样本分配标签并计算损失，多卡与同批量单卡的训练结果可能不同。
+
+[GPU 指南](GPU.zh-CN.md) 说明了混合精度范围、训练模式限制、验证命令和历史测速条件。
 
 ## 6. 官方指标怎么读
 

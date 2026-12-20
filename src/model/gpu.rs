@@ -37,7 +37,13 @@ impl Drop for Session {
 mod vulkan;
 
 #[cfg(feature = "gpu")]
-pub use vulkan::{devices, disable, enable, enabled, transfer_stats};
+mod precision;
+#[cfg(feature = "gpu")]
+pub(crate) use vulkan::resident::Resident;
+#[cfg(all(test, feature = "gpu"))]
+pub(crate) use vulkan::{active_device, mixed_precision};
+#[cfg(feature = "gpu")]
+pub use vulkan::{devices, disable, enable, enable_with_precision, enabled, transfer_stats};
 
 #[cfg(feature = "gpu")]
 pub(super) fn run(
@@ -63,6 +69,9 @@ mod unavailable {
     pub fn enable(_adapter: Option<&str>) -> Result<Session> {
         Err(error())
     }
+    pub fn enable_with_precision(_adapter: Option<&str>, _amp: bool) -> Result<Session> {
+        Err(error())
+    }
     pub fn devices() -> Result<Vec<String>> {
         Err(error())
     }
@@ -82,6 +91,6 @@ mod unavailable {
 #[cfg(not(feature = "gpu"))]
 pub(super) use unavailable::run;
 #[cfg(not(feature = "gpu"))]
-pub use unavailable::{devices, disable, enable, enabled};
+pub use unavailable::{devices, disable, enable, enable_with_precision, enabled};
 #[cfg(all(test, feature = "gpu"))]
 mod tests;

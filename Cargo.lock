@@ -1353,13 +1353,13 @@ dependencies = [
 
 [[package]]
 name = "xiyiml"
-version = "0.1.4-alpha"
+version = "0.1.5-alpha"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f595195c7c2a4a3af76d043a7f1d72b4a8f282d3e818edaba6ecabeedf7693a8"
+checksum = "d17df2c06eb9c567a173b995fa4710c731506e2951febc0b81ced440bb882e01"
 
 [[package]]
 name = "xiyiml-gpu"
-version = "0.1.4-alpha"
+version = "0.1.5-alpha"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -1369,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "yolo26"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",

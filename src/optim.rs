@@ -2,6 +2,9 @@
 //! The Muon correction precedes Nesterov SGD, so coupled weight decay sees
 //! the corrected parameters and does not enter the orthogonalization.
 
+#[cfg(feature = "gpu")]
+pub mod device;
+
 use anyhow::{Context, Result, ensure};
 use std::collections::{BTreeMap, HashSet};
 use xiyiml::{
@@ -260,6 +263,15 @@ impl Optimizer {
             };
             s.parameter_steps[i] = steps[i + 1] as u64;
             s.first_moments[i] = read("first")?;
+            // SafeTensors uses a full zero tensor for a missing velocity.
+            // XiyiML distinguishes this from an initialized SGD buffer.
+            if self.kind != Kind::AdamW && steps[i + 1] == 0 {
+                ensure!(
+                    s.first_moments[i].iter().all(|&v| v == 0.),
+                    "nonzero initial SGD momentum for {name}"
+                );
+                s.first_moments[i].clear();
+            }
             if self.kind == Kind::AdamW {
                 s.second_moments[i] = read("second")?;
             }
@@ -368,6 +380,23 @@ mod tests {
         adam.step(0.1, 0.9)?;
         assert!((a.item()? - before[0] * 0.95).abs() < 1e-9);
         assert_eq!(b.item()?, before[1]);
+        Ok(())
+    }
+
+    #[test]
+    fn sgd_checkpoint_before_first_gradient() -> Result<()> {
+        for kind in [Kind::Sgd, Kind::MuSgd] {
+            let p = Tensor::parameter(vec![1.], [1])?;
+            let mut opt = Optimizer::new(vec![("m.weight".into(), p.clone())], kind, 0.)?;
+            let state = opt.state()?;
+            opt.restore(&state)?;
+            let mut invalid = state;
+            invalid.insert("optim.first.m.weight".into(), Tensor::new(vec![1.], [1])?);
+            assert!(opt.restore(&invalid).is_err());
+            p.set_grad(vec![1.])?;
+            opt.step(0.1, 0.9)?;
+            assert!((p.item()? - 0.81).abs() < 1e-9);
+        }
         Ok(())
     }
 

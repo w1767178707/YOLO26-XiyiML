@@ -9,7 +9,7 @@ impl Gpu {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct BatchNorm2dOp(batch_norm::BatchNorm);
 
 impl BatchNorm2dOp {
@@ -20,6 +20,16 @@ impl BatchNorm2dOp {
             return Err(invalid("expected affine BatchNorm2d with running statistics"));
         }
         Ok(Self(bn))
+    }
+
+    /// Live affine weights, in the same order as nn::BatchNorm2d.
+    pub fn parameters(&self) -> &[GpuTensor] {
+        &self.0.params
+    }
+
+    /// Running mean and variance. The packed integer counter is synced separately.
+    pub fn statistics(&self) -> &[(Tensor, GpuTensor)] {
+        &self.0.running[..2]
     }
 
     pub fn forward(&self, x: &GpuTensor) -> Result<GpuTensor> {
@@ -55,3 +65,8 @@ impl BatchNorm2dOp {
         Ok(())
     }
 }
+
+mod optimizer;
+pub use optimizer::YoloOptimizerKernels;
+
+mod bce;

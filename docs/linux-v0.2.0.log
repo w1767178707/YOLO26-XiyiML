@@ -1,0 +1,216 @@
+YOLO26-XiyiML v0.2.0 / Linux x86-64 CPU / QEMU TCG, two virtual CPUs, 1536 MiB RAM
+The guest has no hardware Vulkan adapter.
+
+ELF version requirements (.gnu.version_r)
+ELF64 x86-64 little endian 361eb703615aa2ea493c177b361b567e06d4b64cb9b9601c5626bcb3457de683
+libm.so.6 ['GLIBC_2.2.5', 'GLIBC_2.27']
+libpthread.so.0 ['GLIBC_2.12', 'GLIBC_2.2.5']
+libc.so.6 ['GLIBC_2.14', 'GLIBC_2.16', 'GLIBC_2.17', 'GLIBC_2.18', 'GLIBC_2.2.5', 'GLIBC_2.25', 'GLIBC_2.28', 'GLIBC_2.3', 'GLIBC_2.3.4', 'GLIBC_2.4']
+libdl.so.2 ['GLIBC_2.2.5']
+ld-linux-x86-64.so.2 ['GLIBC_2.3']
+Highest required GLIBC symbol version: 2.28
+
+Guest input files (byte count and SHA-256)
+bin/busybox 1982256 3d9f2889d6782537624a4e1a10e68a2ddd53e0ee8bac02676f27308f42ec6bf6
+lib/ld-linux-x86-64.so.2 215000 02bcda52c1a5dfc236f94d9e5255b4a0e26347d8a372a5223b650e31f291ce3c
+lib/libc.so.6 1926232 6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421
+lib/libm.so.6 911904 7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7
+lib/libdl.so.2 14480 95d521b2c39fd0333271b6fdcdddff878ae82001a304313a837b8e728ebe3cb1
+lib/libpthread.so.0 14480 b93a680da8a05b939b235c1533572e7a2f6d3d8808bf70209997edc64ea5fedc
+work/yolo26 12542512 361eb703615aa2ea493c177b361b567e06d4b64cb9b9601c5626bcb3457de683
+work/cfg/datasets/coco8.yaml 2003 3abe44b08f17fdcaa9a05e88709d3b9e1bf56ee823034601fee9d280612306c2
+work/datasets/coco8/images/train/000000000009.jpg 45073 be0ecc9cacc0150f0a84f6dc098f3e5c526ac85f8a14c1a0d16c2a4eb3d305a6
+work/datasets/coco8/labels/train/000000000009.txt 312 91e0c22ffeffd27ae1c176c38fc534ff4de980c20fafb32922f01dcd407b920e
+work/datasets/coco8/images/val/000000000036.jpg 49262 4c28394898302bef227834d63498a0fc54e4295f11c590c8a8ebcba51347bc03
+work/datasets/coco8/labels/val/000000000036.txt 77 638773d69e1348c8d213cc0fdaf4107d170df7811af56f2cce372ca245556149
+work/weights/yolo26n.safetensors 10438184 4c23b03ee269850b0b72990ae078a22d15e0e23061de9de496bebb9d61a0ee50
+work/detect-000000000036.jpg 49262 4c28394898302bef227834d63498a0fc54e4295f11c590c8a8ebcba51347bc03
+work/weights/yolo26n-seg.safetensors 12672832 38f2845b3a29cf3f58daffb062df25cc6f357d9e9796fcbde7f4913b53a8c248
+work/seg-000000000036.jpg 49262 4c28394898302bef227834d63498a0fc54e4295f11c590c8a8ebcba51347bc03
+work/weights/yolo26n-pose.safetensors 14887920 4a6ef8c8033f9813eb58095c134c5ae8fb5147a37f5a291e66c25103762e0f54
+work/pose-000000000110.jpg 36084 0ca98188ebd62c614c0e4a53c3f6e7e9d5467ec94234fd786e193d1ab7520cc7
+work/weights/yolo26n-obb.safetensors 10766552 0650a7032e63fa345ea189e7fe52e431a0f181a0be9c1c9ff02b395b2a977c31
+work/obb-P1470__1024__3296___1648.jpg 111845 70f74153fdf528b45df34609b4fe0d56f5e1a28832a8bf2552bad4f90dea1462
+work/weights/yolo26n-sem.safetensors 6606800 8af8463360c73b99202db13729f23ddd5c5b050ea0f440cb8940421de989606c
+work/sem-aachen_000004_000019.png 2176021 e710ef1da0fabeb5c54ae6191d85dcc706fe74759b191221f3f865c9e378c927
+work/legacy 12016336 313c93fe947bb3ba7613b56de9636aefa4eb9ef7ded6e6dac1cda71c7f02878c
+
+Linux guest console
+LINUX_GUEST_STARTED
+Linux (none) 6.12.115-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 10:34:06 x86_64 GNU/Linux
+ld.so (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.
+There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.
+GNU C Library (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.
+>>> SHA-256 of ELF binary
+361eb703615aa2ea493c177b361b567e06d4b64cb9b9601c5626bcb3457de683  ./yolo26
+>>> Linux dynamic dependencies
+	linux-vdso.so.1 (0x00007f507be0f000)
+	libm.so.6 => /lib/libm.so.6 (0x00007f507b12f000)
+	libpthread.so.0 => /lib/libpthread.so.0 (0x00007f507b12a000)
+	libc.so.6 => /lib/libc.so.6 (0x00007f507af48000)
+	libdl.so.2 => /lib/libdl.so.2 (0x00007f507af43000)
+	/lib64/ld-linux-x86-64.so.2 => /lib/ld-linux-x86-64.so.2 (0x00007f507be11000)
+yolo26 0.2.0
+>>> yolo26 --help
+YOLO26 · Rust / XiyiML CPU + Vulkan · SafeTensors
+
+[1m[4mUsage:[0m [1myolo26[0m [OPTIONS] <COMMAND>
+
+[1m[4mCommands:[0m
+  [1mdevices[0m  List available XiyiML Vulkan adapters
+  [1minfo[0m     Compare scales or print one architecture
+  [1mpredict[0m  Prediction for a single image or a directory
+  [1mval[0m      Evaluate a YOLO dataset YAML
+  [1mtrain[0m    Train, fine-tune or resume a model
+  [1mexport[0m   Fold BatchNorm and remove training-only branches
+  [1mhelp[0m     Print this message or the help of the given subcommand(s)
+
+[1m[4mOptions:[0m
+      [1m--task[0m <TASK>        Inferred from the SafeTensors head if left unspecified [possible values: detect, segment, pose, obb, semantic]
+      [1m--device[0m <DEVICE>    XiyiML execution backend [default: cpu] [possible values: cpu, gpu]
+      [1m--adapter[0m <ADAPTER>  Vulkan name substring or #index. For training, separate GPUs with commas
+      [1m--amp[0m[=<AMP>]        Use native F16 attention products on supported Vulkan GPUs [default: false] [possible values: true, false]
+      [1m--threads[0m <THREADS>  XiyiML CPU worker threads
+  [1m-h[0m, [1m--help[0m               Print help
+  [1m-V[0m, [1m--version[0m            Print version
+>>> yolo26 info --scale n
+ id   from           repeat  module         channels
+  0   [-1]               1   Conv           16
+  1   [-1]               1   Conv           32
+  2   [-1]               1   C3k2           64
+  3   [-1]               1   Conv           64
+  4   [-1]               1   C3k2           128
+  5   [-1]               1   Conv           128
+  6   [-1]               1   C3k2           128
+  7   [-1]               1   Conv           256
+  8   [-1]               1   C3k2           256
+  9   [-1]               1   SPPF           256
+ 10   [-1]               1   C2PSA          256
+ 11   [-1]               1   nn.Upsample    256
+ 12   [-1, 6]            1   Concat         384
+ 13   [-1]               1   C3k2           128
+ 14   [-1]               1   nn.Upsample    128
+ 15   [-1, 4]            1   Concat         256
+ 16   [-1]               1   C3k2           64
+ 17   [-1]               1   Conv           64
+ 18   [-1, 13]           1   Concat         192
+ 19   [-1]               1   C3k2           128
+ 20   [-1]               1   Conv           128
+ 21   [-1, 10]           1   Concat         384
+ 22   [-1]               1   C3k2           256
+ 23   [16, 19, 22]       1   Detect         84
+YOLO26n   nc=80   train=2572280   deploy=2408932
+>>> yolo26 predict --model weights/yolo26n.safetensors --source detect-000000000036.jpg --imgsz 128 --out /work/detect
+detect-000000000036.jpg · 2 detect · 2736.1 ms
+  umbrella 0.8941 [5.67461, 55.38926, 458.395, 491.48956]
+  person 0.8648 [175.64471, 166.05637, 471.88724, 636.166]
+/work/detect
+bc5cfef14aed9c4fcefb7b1eaff8460d897d893fa487a8f2e588e0b162e6a635  /work/detect/0000_detect-000000000036.png
+52623201ddffaf1f8c72a7ae2501f320c272c64e35e7506ac00e623696d19a70  /work/detect/predictions.json
+>>> predict detect passed
+>>> yolo26 predict --model weights/yolo26n-seg.safetensors --source seg-000000000036.jpg --imgsz 128 --out /work/seg
+seg-000000000036.jpg · 2 segment · 3042.0 ms
+  person 0.8876 [175.39568, 156.57593, 473.67737, 637.5621]
+  umbrella 0.7670 [4.968891, 55.98446, 443.93387, 494.26154]
+/work/seg
+6fcf14561c5af7dd5782a548c631763bcfada65ef9d1488116f1efe82481853f  /work/seg/0000_seg-000000000036.png
+09c5f73176f60bbd242f5d5234a95cb9291e3799676b5fbb48c568d8e8fd9cd9  /work/seg/0000_seg-000000000036_mask_000.png
+df88520230718d0ce304e7157122a791dbc485e059814ec950113a64b4de95cd  /work/seg/0000_seg-000000000036_mask_001.png
+4165b170ebf924290e795f1fd0c5e4df9caa0ad6baf10d127de40b9ec0c962c3  /work/seg/predictions.json
+>>> predict seg passed
+>>> yolo26 predict --model weights/yolo26n-pose.safetensors --source pose-000000000110.jpg --imgsz 128 --out /work/pose
+pose-000000000110.jpg · 2 pose · 2584.9 ms
+  person 0.8585 [229.78827, 0.0, 639.77264, 460.69394]
+  person 0.6890 [0.0, 131.68605, 251.0534, 400.4016]
+/work/pose
+ec5e6f3b2bb018dc1e925190cb96043d0d97e1b543eec2fa2bb0ed72fbf34e77  /work/pose/0000_pose-000000000110.png
+89e102889a15c9e4643fafa1ed93444efeb67dfa62242214559318f63df598c6  /work/pose/predictions.json
+>>> predict pose passed
+>>> yolo26 predict --model weights/yolo26n-obb.safetensors --source obb-P1470__1024__3296___1648.jpg --imgsz 128 --out /work/obb
+obb-P1470__1024__3296___1648.jpg · 2 obb · 2433.1 ms
+  basketball court 0.3216 [796.96985, 15.758644, 910.0443, 178.22351]
+  basketball court 0.2641 [931.509, 15.431053, 1024.0, 160.98495]
+/work/obb
+62134d0fa71ab1a6eb5cf9dfb8d18ec9295fd982af0e190d12c396bcafabe0a3  /work/obb/0000_obb-P1470__1024__3296___1648.png
+673a2cbb78f27e021de44f0d0a2fd3c826edff667ee669f730f092002c6c0de6  /work/obb/predictions.json
+>>> predict obb passed
+>>> yolo26 predict --model weights/yolo26n-sem.safetensors --source sem-aachen_000004_000019.png --imgsz 128 --out /work/sem
+sem-aachen_000004_000019.png · 10 classes · 1981.4 ms
+/work/sem
+3d9436a0388e0b810c49827bbf0b2a5953a8d7aad9714ac3906febb4da0fc2d2  /work/sem/0000_sem-aachen_000004_000019.png
+8ee74209dad8948682d45fe0e31f23811938bf1147bf2108e51956c13f67330c  /work/sem/0000_sem-aachen_000004_000019_ids.png
+64d08fed662ee4a050ecf203a1a1aac5fb97bb6f3a0de6dbb8b09f9b67fba9c7  /work/sem/predictions.json
+>>> predict sem passed
+>>> One training and one validation image from COCO8
+>>> yolo26 train --model weights/yolo26n.safetensors --data cfg/datasets/coco8.yaml --imgsz 64 --batch 1 --epochs 1 --optimizer sgd --no-augment --out trained
+Transferred YOLO26n weights
+YOLO26n | 80 classes | 1 train, 1 val | Sgd lr0=0.01 | trained
+epoch 1/1 batch 1/1 loss=11.84466 lr=0.0100000
+detect P=0.66667 R=1.00000 mAP50=0.75000 mAP50-95=0.30000
+>>> yolo26 export --model trained/weights/best.safetensors --out deployed.safetensors
+2408932 parameters · deployed.safetensors
+179de8ccff86939b4dbec391c9419429522baade2b47250015f22a5b8cb805d9  trained/weights/best.safetensors
+5411916d73e3e5c815bb6bed45506832985fd80faa8128da792bb932797c96d9  trained/weights/last.safetensors
+9a989f1f0e3556d6db26aa873647b0016b6d42986256c867e65000cce3df0fb2  deployed.safetensors
+>>> yolo26 predict --model deployed.safetensors --source datasets/coco8/images/val/000000000036.jpg --imgsz 128 --out final
+datasets/coco8/images/val/000000000036.jpg · 2 detect · 2621.2 ms
+  umbrella 0.8860 [5.481205, 53.97784, 460.83386, 492.56918]
+  person 0.8664 [174.99088, 159.12584, 473.6607, 638.11053]
+final
+54627e48e98dfe210956bcc144df65d3311a10efb9b5c9bed75c880b9e64cbf6  final/0000_000000000036.png
+dfc787367a666c1f5dcc6c08f404413d25e4beae9ea72ec1bd69851dfa10d35a  final/predictions.json
+>>> training, export and deployed prediction passed
+>>> yolo26 train --resume trained/weights/last.safetensors --epochs 2
+YOLO26n | 80 classes | 1 train, 1 val | Sgd lr0=0.01 | trained
+epoch 2/2 batch 1/1 loss=12.64561 lr=0.0050500
+detect P=0.62500 R=1.00000 mAP50=0.75000 mAP50-95=0.27500
+2,12.6456070,0.00505000,0.625000,1.000000,0.750000,0.275000
+585ff7106310e0b39fecd49e75d5e7f1175f6caf2379b3af5e1490bce293b12e  trained/weights/last.safetensors
+>>> resuming to epoch 2 passed
+>>> Verify a first epoch from v0.1.0 before resuming in v0.2.0
+313c93fe947bb3ba7613b56de9636aefa4eb9ef7ded6e6dac1cda71c7f02878c  ./legacy
+yolo26 0.1.0
+Transferred YOLO26n weights
+YOLO26n | 80 classes | 1 train, 1 val | Sgd lr0=0.01 | previous
+epoch 1/1 batch 1/1 loss=11.84466 lr=0.0100000
+detect P=0.66667 R=1.00000 mAP50=0.75000 mAP50-95=0.30000
+403ab15c93b616e90334781881ee79be63a5b08924910344c08344b8ca2aa982  previous/weights/last.safetensors
+YOLO26n | 80 classes | 1 train, 1 val | Sgd lr0=0.01 | previous
+epoch 2/2 batch 1/1 loss=12.64561 lr=0.0050500
+detect P=0.62500 R=1.00000 mAP50=0.75000 mAP50-95=0.27500
+2,12.6456070,0.00505000,0.625000,1.000000,0.750000,0.275000
+16f0db7b38395cbadc63fd62f79002cfc94d2b2a0f6e3cd563e8b5ce22523dd7  previous/weights/last.safetensors
+>>> v0.1.0 checkpoint resumed on v0.2.0
+>>> exact metrics after cross-version resume
+YOLO26_GUEST_STATUS=0
+[   71.794003] reboot: Power down
+
+Comparison with the v0.1.0 tests in docs/linux-all.log and docs/linux-train.log
+Linux x86-64 CPU / QEMU TCG / 128x128 / all n weights
+Compared the five image files and five weight files by SHA-256. All match.
+v0.1.0 Linux ELF 313c93fe947bb3ba7613b56de9636aefa4eb9ef7ded6e6dac1cda71c7f02878c
+v0.2.0 Linux ELF 361eb703615aa2ea493c177b361b567e06d4b64cb9b9601c5626bcb3457de683
+MATCH /work/detect/0000_detect-000000000036.png bc5cfef14aed9c4fcefb7b1eaff8460d897d893fa487a8f2e588e0b162e6a635
+MATCH /work/detect/predictions.json 52623201ddffaf1f8c72a7ae2501f320c272c64e35e7506ac00e623696d19a70
+MATCH /work/seg/0000_seg-000000000036.png 6fcf14561c5af7dd5782a548c631763bcfada65ef9d1488116f1efe82481853f
+MATCH /work/seg/0000_seg-000000000036_mask_000.png 09c5f73176f60bbd242f5d5234a95cb9291e3799676b5fbb48c568d8e8fd9cd9
+MATCH /work/seg/0000_seg-000000000036_mask_001.png df88520230718d0ce304e7157122a791dbc485e059814ec950113a64b4de95cd
+MATCH /work/seg/predictions.json 4165b170ebf924290e795f1fd0c5e4df9caa0ad6baf10d127de40b9ec0c962c3
+MATCH /work/pose/0000_pose-000000000110.png ec5e6f3b2bb018dc1e925190cb96043d0d97e1b543eec2fa2bb0ed72fbf34e77
+MATCH /work/pose/predictions.json 89e102889a15c9e4643fafa1ed93444efeb67dfa62242214559318f63df598c6
+MATCH /work/obb/0000_obb-P1470__1024__3296___1648.png 62134d0fa71ab1a6eb5cf9dfb8d18ec9295fd982af0e190d12c396bcafabe0a3
+MATCH /work/obb/predictions.json 673a2cbb78f27e021de44f0d0a2fd3c826edff667ee669f730f092002c6c0de6
+MATCH /work/sem/0000_sem-aachen_000004_000019.png 3d9436a0388e0b810c49827bbf0b2a5953a8d7aad9714ac3906febb4da0fc2d2
+MATCH /work/sem/0000_sem-aachen_000004_000019_ids.png 8ee74209dad8948682d45fe0e31f23811938bf1147bf2108e51956c13f67330c
+MATCH /work/sem/predictions.json 64d08fed662ee4a050ecf203a1a1aac5fb97bb6f3a0de6dbb8b09f9b67fba9c7
+Matched 13 of 13 prediction outputs.
+Extra comparison with the v0.1.0 training run, after one epoch and before resuming
+MATCH trained/weights/best.safetensors 179de8ccff86939b4dbec391c9419429522baade2b47250015f22a5b8cb805d9
+MATCH deployed.safetensors 9a989f1f0e3556d6db26aa873647b0016b6d42986256c867e65000cce3df0fb2
+MATCH final/0000_000000000036.png 54627e48e98dfe210956bcc144df65d3311a10efb9b5c9bed75c880b9e64cbf6
+MATCH final/predictions.json dfc787367a666c1f5dcc6c08f404413d25e4beae9ea72ec1bd69851dfa10d35a
+
+The v0.1.0 first-epoch checkpoint matched its archived SHA-256. Both it and a fresh v0.2.0 checkpoint resumed successfully in v0.2.0. Their results.csv files matched byte for byte. The two last.safetensors files had different SHA-256 values at each epoch.

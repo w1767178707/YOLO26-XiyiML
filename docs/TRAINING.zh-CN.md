@@ -1,15 +1,17 @@
 # YOLO26 训练、验证与部署
 
-从 [Release](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.1.0) 下载对应平台的程序与任务权重，分别放进工程根目录的 `bin/` 和 `weights/`。从源码构建的程序位于 `target/release/`。运行示例前将所需数据集解压到 `datasets/`。请在仓库根目录执行命令。
+v0.2.0 使用 XiyiML `0.1.5-alpha`。从仓库根目录运行 `cargo build --release --locked`，程序位于 `target/release/`。从 [模型与数据](../README.md#模型与数据) 下载所需任务的 SafeTensors 和示例数据，分别放入 `weights/` 和 `datasets/`。已有 v0.1.0 的权重可以直接使用。
 
-以下为 Windows 的短程微调示例。Linux 将程序名换为 `./bin/yolo26`。切换任务时替换权重文件，默认数据集见 [任务表](../README.md#模型与数据)。自有数据通过 `--data datasets/myset/data.yaml` 指定。
+以下 PowerShell 示例用 COCO8-seg 做短程微调，第一轮在单卡上运行 AdamW，第二轮通过同一份断点切换到 CPU 更新参数。Linux 使用 Bash 时，将 `$yolo = ...` 换成 `yolo=./target/release/yolo26`，其余命令行首的 `& $yolo` 换成 `"$yolo"`。自有数据通过 `--data datasets/myset/data.yaml` 指定。
 
 ```powershell
-.\bin\yolo26.exe segment train model=weights/yolo26n-seg.safetensors epochs=1 batch=2 imgsz=128 device=gpu out=runs/segment/demo
-.\bin\yolo26.exe train resume=runs/segment/demo/weights/last.safetensors epochs=2 device=gpu
-.\bin\yolo26.exe val model=runs/segment/demo/weights/best.safetensors device=gpu
-.\bin\yolo26.exe export model=runs/segment/demo/weights/best.safetensors out=runs/segment/demo/deploy.safetensors
-.\bin\yolo26.exe predict model=runs/segment/demo/deploy.safetensors source=datasets/coco8-seg/images/val
+$yolo = "./target/release/yolo26.exe"
+& $yolo devices
+& $yolo segment train --device gpu --adapter '#0' --gpu-optimizer --optimizer adamw --model weights/yolo26n-seg.safetensors --epochs 1 --batch 2 --imgsz 128 --out runs/segment/demo
+& $yolo train --resume runs/segment/demo/weights/last.safetensors --epochs 2 --device gpu
+& $yolo val --model runs/segment/demo/weights/best.safetensors --device gpu
+& $yolo export --model runs/segment/demo/weights/best.safetensors --out runs/segment/demo/deploy.safetensors
+& $yolo predict --model runs/segment/demo/deploy.safetensors --source datasets/coco8-seg/images/val
 ```
 
 * 从零训练时省略 `--model`，例如 `pose train --scale s --epochs 50 --batch 2 --imgsz 320 --device gpu`。预训练模式保留分类塔宽度，按去掉首尾空白并转小写的名称迁移重合类别。新类别采用初始化参数。纯数字占位类别表在数量一致时沿用原顺序。姿态数据改变骨架大小或维数时重新初始化关键点分支。
@@ -19,6 +21,15 @@
 * [默认训练参数](../cfg/default.yaml) 编译进程序。传 `--cfg cfg/default.yaml` 可在运行时改用文件配置，命令行参数优先。图结构来自 [五份模型 YAML](../cfg/models/26)，修改这部分需要重新构建。
 * 可选优化器为 `musgd`、`sgd`、`adamw`。自动模式估算迭代次数，超过 10,000 次选择 MuSGD，其余使用 AdamW。训练包括 warmup、线性学习率、梯度累积、梯度裁剪和 EMA。每轮结束提交剩余梯度。
 * 输入边长须为 32 的倍数，训练至少 64。默认增强包含缩放平移、HSV 和水平翻转。检测类任务支持四图 Mosaic，最后 10 轮关闭。短训练可用 `--close-mosaic 0` 保留 Mosaic。`--no-augment` 关闭增强。姿态水平翻转需要 `flip_idx`。
+
+## 训练设备与断点
+
+- `--device gpu` 将网络前向与反向交给 Vulkan。常规训练在 CPU 上运行优化器。全程使用 CPU 时，省略所有 GPU 选项即可。
+- `--gpu-optimizer` 仅限单卡。推荐显式指定 `--optimizer adamw` 或 `--optimizer sgd`。自动模式选到 MuSGD 时，去掉 `--gpu-optimizer` 即可继续使用 MuSGD。单卡驻留模式把参数、梯度、动量和动态 EMA 保留在显存，分类 BCE 也在 GPU 上计算。标签分配、姿态流模型、独立语义分割损失以及框回归、掩码和关键点损失仍使用 CPU。
+- 单机多卡使用 `--device gpu --adapter '#0,#1'`。`--batch` 是所有显卡合计的样本数。各卡独立计算本地 BN，CPU 按分片大小合并统计量并汇总梯度。多卡训练不能与 `--gpu-optimizer` 同用。多卡训练每轮结束后由 CPU 做验证。单独执行 `predict` 或 `val` 时可以选择一张显卡。
+- 选中支持 `SHADER_F16` 的 GPU 后，可用 `--amp` 在注意力前向中启用原生 F16 矩阵乘法。其他计算范围及硬件要求见 [GPU 指南](GPU.zh-CN.md)。
+- 断点保存优化器种类和训练进度。每次运行需重新指定设备、显卡编号、`--amp` 和 `--gpu-optimizer` 等执行选项。上例第二轮仍在 GPU 运行网络，优化器切回 CPU。若想继续在显卡上更新参数，在续训命令中补上 `--gpu-optimizer`。
+- 保持相同的优化器种类和有效权重衰减，AdamW 和 SGD 断点可以在 CPU 与 GPU 优化器之间切换。设备端使用 F32 动量，保存时转换为 CPU 兼容的 F64，跨设备续训会有舍入差异。更改批量可能改变按梯度累积缩放的权重衰减。需要更换优化器或重新安排训练时，可用 `--model` 载入未融合的权重启动新实验。
 
 ## 数据集格式
 

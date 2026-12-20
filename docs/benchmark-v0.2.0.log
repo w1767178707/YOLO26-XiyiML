@@ -1,0 +1,20 @@
+NVIDIA GeForce RTX 3050 Ti Laptop GPU   weights/yolo26n.safetensors   1x3x640x640   5 measured iterations
+Median CPU 368.692 ms   Vulkan 14.453 ms
+Raw output error max 0.0002289   mean 0.0000035   705600 values
+Device transfers including warm-up TransferStats { uploaded_bytes: 39126928, downloaded_bytes: 16934400, submissions: 12, waits: 6 }
+NVIDIA GeForce RTX 3050 Ti Laptop GPU   weights/yolo26n-seg.safetensors   1x3x640x640   5 measured iterations
+Median CPU 508.468 ms   Vulkan 22.727 ms
+Raw output error max 0.0002174   mean 0.0000016   1793600 values
+Device transfers including warm-up TransferStats { uploaded_bytes: 40383120, downloaded_bytes: 43046400, submissions: 12, waits: 6 }
+NVIDIA GeForce RTX 3050 Ti Laptop GPU   weights/yolo26n-pose.safetensors   1x3x640x640   5 measured iterations
+Median CPU 429.112 ms   Vulkan 20.763 ms
+Raw output error max 0.0001755   mean 0.0000029   470400 values
+Device transfers including warm-up TransferStats { uploaded_bytes: 41197176, downloaded_bytes: 11289600, submissions: 12, waits: 6 }
+NVIDIA GeForce RTX 3050 Ti Laptop GPU   weights/yolo26n-obb.safetensors   1x3x640x640   5 measured iterations
+Median CPU 390.855 ms   Vulkan 14.341 ms
+Raw output error max 0.0001125   mean 0.0000065   168000 values
+Device transfers including warm-up TransferStats { uploaded_bytes: 39288528, downloaded_bytes: 4032000, submissions: 12, waits: 6 }
+NVIDIA GeForce RTX 3050 Ti Laptop GPU   weights/yolo26n-sem.safetensors   1x3x640x640   5 measured iterations
+Median CPU 283.558 ms   Vulkan 10.132 ms
+Raw output error max 0.0000200   mean 0.0000028   121600 values
+Device transfers including warm-up TransferStats { uploaded_bytes: 35702380, downloaded_bytes: 2918400, submissions: 12, waits: 6 }

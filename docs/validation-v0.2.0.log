@@ -1,0 +1,303 @@
+   Compiling yolo26 v0.2.0 (.)
+    Finished `release` profile [optimized] target(s) in 32.14s
+     Running unittests src\lib.rs (target\release\build\yolo26/eac61e34efa7c4db\out\yolo26-eac61e34efa7c4db.exe)
+
+running 59 tests
+test data::task_tests::clips_and_rasterizes_a_concave_instance ... ok
+test data::task_tests::metrics_use_geometry_and_ignore_unannotated_joints ... ok
+coco8-seg train labels 13 AP 1
+coco8-seg val labels 17 AP 1
+coco8-pose train labels 7 AP 1
+coco8-pose val labels 14 AP 1
+dota8 train labels 125 AP 1
+dota8 val labels 8 AP 1
+test data::task_tests::official_task_datasets ... ok
+test data::task_tests::oriented_fit_uses_pixel_aspect_and_flip_preserves_shape ... ok
+test data::task_tests::pose_visibility_follows_crop_and_joint_permutation ... ok
+test data::task_tests::restore_and_draw_all_geometry ... ok
+test data::task_tests::semantic_polygons_binary_masks_and_auto_discovery ... ok
+test data::tests::english_labels_and_numeric_fallback ... ok
+test data::tests::odd_padding_and_narrow_images ... ok
+test data::tests::reads_batched_rgb_and_augments_consistently ... ok
+test data::tests::validates_classes_and_normalized_boxes ... ok
+test detect::tests::obb26_rotates_offsets_before_angle_normalization ... ok
+test detect::tests::pose26_uses_raw_offsets_and_sigmoid_visibility ... ok
+test detect::tests::prototype_mask_combines_coefficients_then_crops ... ok
+test detect::tests::two_classes_at_same_anchor_survive ... ok
+test engine::parallel::tests::failed_semantic_shard_leaves_master_unchanged ... ok
+test engine::parallel::tests::gpu_selectors_resolve_to_distinct_physical_indices ... ok
+test engine::parallel::tests::pose_flow_accumulates_across_short_final_batch ... ok
+Detect two-GPU loss 5.832958467304707
+Segment two-GPU loss 18.40146877616644
+Pose two-GPU loss 19.76385374367237
+Obb two-GPU loss 6.529939487576485
+Semantic two-GPU loss 3.312721371650696
+test engine::parallel::tests::two_vulkan_workers_train_all_heads_and_release_sessions ... ok
+test engine::parallel::tests::unequal_shards_sum_losses_and_weight_running_stats ... ok
+Detect empty=false CPU 16.9421196 Vulkan 16.9421291
+Detect empty=true CPU 8.5986214 Vulkan 8.5986366
+Segment empty=false CPU 40.5057869 Vulkan 40.5057983
+Segment empty=true CPU 8.6823339 Vulkan 8.6823483
+Pose empty=false CPU 42.0495377 Vulkan 42.0495415
+Pose empty=true CPU 8.6449928 Vulkan 8.6450062
+Obb empty=false CPU 13.8838310 Vulkan 13.8838358
+Obb empty=true CPU 8.6651468 Vulkan 8.6651611
+test loss::checks::device_bce_matches_task_losses_and_gradients ... ok
+test loss::checks::device_bce_preserves_small_tails_at_640 ... ok
+test loss::checks::invisible_joints_use_box_assignment_and_zero_flow ... ok
+test loss::checks::no_instances_keeps_zero_gradients_connected ... ok
+test loss::checks::obb_loss_and_gradients ... ok
+test loss::checks::overlapping_masks_and_empty_second_image ... ok
+test loss::checks::pose_loss_and_gradients ... ok
+test loss::checks::pose_without_visibility_logits ... ok
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Segment loss 25.414302825927734 vs 25.41440200805664, gradient L1 218510.95295499737 vs 218519.13309070872
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Pose loss 63.5840950012207 vs 63.58402633666992, gradient L1 228766.83384365536 vs 228725.6416846493
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Obb loss 18.001380920410156 vs 18.001367568969727, gradient L1 64271.42117326284 vs 64274.19501170785
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Semantic loss 31.872314453125 vs 31.872331619262695, gradient L1 136282.03025353624 vs 136282.85622216787
+test loss::checks::pretrained_task_losses_on_vulkan ... ok
+test loss::checks::rotated_assignment_enlarges_short_sides_and_filters_tiny_objects ... ok
+test loss::checks::segment_loss_and_gradients ... ok
+test loss::tests::empty_batch_bce_and_progressive_weights ... ok
+test loss::tests::rectangular_batch_box_l1_and_detached_assignment ... ok
+test loss::tests::rejects_invalid_gt_and_head_shapes ... ok
+test loss::tests::small_target_window_does_not_change_regression_box ... ok
+test loss::tests::topk_then_resolve_conflict_then_top_one ... ok
+test metrics::tests::background_false_positive_precedes_true_positive ... ok
+test metrics::tests::duplicate_cannot_claim_same_target_twice ... ok
+test metrics::tests::independent_matches_per_threshold_and_class ... ok
+test metrics::tests::perfect_and_unseen_classes ... ok
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Detect AMP backward and deployment replay passed
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Segment AMP backward and deployment replay passed
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Pose AMP backward and deployment replay passed
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Obb AMP backward and deployment replay passed
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Semantic AMP backward and deployment replay passed
+test model::gpu::precision::tests::all_tasks_half_training_and_deploy ... ok
+#0 opened NVIDIA GeForce RTX 3050 Ti Laptop GPU
+#1 opened Intel(R) Iris(R) Xe Graphics
+test model::gpu::precision::tests::device_indices_follow_enumeration ... ok
+test model::gpu::precision::tests::invalid_device_indices_are_rejected_before_open ... ok
+attention inference relative L2 error 0.000268
+attention training relative L2 error 0.000268
+attention gradient relative L2 error 0.000216
+test model::gpu::precision::tests::native_half_attention_and_session ... ok
+test model::gpu::tests::transpose_multi_output_and_cache ... ok
+Detect model=10018320 B, two resident batches TransferStats { uploaded_bytes: 218112, downloaded_bytes: 16136, submissions: 12, waits: 4 }
+Segment model=12214040 B, two resident batches TransferStats { uploaded_bytes: 437248, downloaded_bytes: 235272, submissions: 12, waits: 4 }
+Pose model=10808424 B, two resident batches TransferStats { uploaded_bytes: 661824, downloaded_bytes: 29576, submissions: 12, waits: 4 }
+Obb model=10591656 B, two resident batches TransferStats { uploaded_bytes: 220800, downloaded_bytes: 18824, submissions: 12, waits: 4 }
+Semantic model=6522768 B, two resident batches TransferStats { uploaded_bytes: 199168, downloaded_bytes: 2560, submissions: 6, waits: 2 }
+test model::gpu::vulkan::resident::tests::resident_accumulation_and_transfer_budget ... ok
+test optim::device::tests::cpu_parity_and_bidirectional_resume ... ok
+test optim::device::tests::finite_check_before_update_and_large_norm ... ok
+test optim::tests::checkpoint_continuation_matches_uninterrupted_training ... ok
+test optim::tests::clipping_is_global_and_adamw_decay_is_decoupled ... ok
+test optim::tests::head_boost_and_bias_warmup_exclude_backbone_cv3 ... ok
+test optim::tests::hybrid_order_and_shape_scaling ... ok
+test optim::tests::sgd_checkpoint_before_first_gradient ... ok
+test semantic::tests::all_ignored_stays_in_graph_and_ties_choose_zero ... ok
+test semantic::tests::binary_reference ... ok
+test semantic::tests::cityscapes_reference ... ok
+test semantic::tests::metrics_accumulate_over_images_and_ignore_absent_classes ... ok
+test semantic::tests::multiclass_reference ... ok
+test weights::tests::transfer_preserves_hidden_channels_and_maps_rows ... Matched 1/2 classes by name
+ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.65s
+
+     Running unittests src\main.rs (target\release\build\yolo26/11ff52a46b4d8f42\out\yolo26-11ff52a46b4d8f42.exe)
+
+running 2 tests
+test tests::invalid_training_modes_fail_before_loading_a_model ... ok
+test tests::training_flags_accept_both_cli_styles ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\gpu.rs (target\release\build\yolo26/0380611f4ee2ce6f\out\gpu-0380611f4ee2ce6f.exe)
+
+running 2 tests
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Detect forward and input gradient agree
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Segment forward and input gradient agree
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Pose forward and input gradient agree
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Obb forward and input gradient agree
+NVIDIA GeForce RTX 3050 Ti Laptop GPU Semantic forward and input gradient agree
+test all_heads_and_input_gradients ... ok
+NVIDIA GeForce RTX 3050 Ti Laptop GPU CPU loss 11.665683, Vulkan loss 11.665583
+test training_backward_and_inference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.27s
+
+     Running tests\model.rs (target\release\build\yolo26/d05784eb8f88f4d7\out\model-d05784eb8f88f4d7.exe)
+
+running 5 tests
+test all_scales ... ok
+YOLO26s backward ok
+YOLO26m backward ok
+YOLO26l backward ok
+YOLO26x backward ok
+test larger_models_backprop ... ok
+E2ELoss 19.413497924804688, max gradient error 0.00000013033479584478869
+test loss_and_gradient_parity ... ok
+YOLO26n deploy=false params=2572280 max=0.0001602 mean=0.0000058
+YOLO26n deploy=true params=2408932 max=0.0001564 mean=0.0000057
+YOLO26s deploy=false params=10009784 max=0.0001450 mean=0.0000057
+YOLO26s deploy=true params=9496140 max=0.0001335 mean=0.0000057
+YOLO26m deploy=false params=21896248 max=0.0001297 mean=0.0000053
+YOLO26m deploy=true params=20411132 max=0.0000763 mean=0.0000050
+YOLO26l deploy=false params=26299704 max=0.0000572 mean=0.0000038
+YOLO26l deploy=true params=24807420 max=0.0000401 mean=0.0000037
+YOLO26x deploy=false params=58993368 max=0.0000439 mean=0.0000036
+YOLO26x deploy=true params=55725948 max=0.0000362 mean=0.0000035
+test parity ... ok
+test train_backprop ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.14s
+
+     Running tests\multi_output.rs (target\release\build\yolo26/783188cd69467d58\out\multi_output-783188cd69467d58.exe)
+
+running 1 test
+test raw_ports_preserve_head_order_and_gradients ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+
+     Running tests\tasks.rs (target\release\build\yolo26/3dbe104dfd0a24a1\out\tasks-3dbe104dfd0a24a1.exe)
+
+running 3 tests
+n-seg deployed=false max=0.0003271 mean=0.0000023
+n-seg deployed=true max=0.0003138 mean=0.0000022
+n-pose deployed=false max=0.0000381 mean=0.0000012
+n-pose deployed=true max=0.0000391 mean=0.0000011
+n-obb deployed=false max=0.0000458 mean=0.0000030
+n-obb deployed=true max=0.0000458 mean=0.0000030
+n-sem deployed=false max=0.0000100 mean=0.0000020
+n-sem deployed=true max=0.0000132 mean=0.0000022
+s-seg deployed=false max=0.0003910 mean=0.0000030
+s-seg deployed=true max=0.0003567 mean=0.0000028
+s-pose deployed=false max=0.0000763 mean=0.0000008
+s-pose deployed=true max=0.0000763 mean=0.0000007
+s-obb deployed=false max=0.0000248 mean=0.0000030
+s-obb deployed=true max=0.0000267 mean=0.0000028
+s-sem deployed=false max=0.0000105 mean=0.0000015
+s-sem deployed=true max=0.0000095 mean=0.0000014
+m-seg deployed=false max=0.0001240 mean=0.0000024
+m-seg deployed=true max=0.0001888 mean=0.0000026
+m-pose deployed=false max=0.0000162 mean=0.0000009
+m-pose deployed=true max=0.0000143 mean=0.0000010
+m-obb deployed=false max=0.0000229 mean=0.0000030
+m-obb deployed=true max=0.0000210 mean=0.0000026
+m-sem deployed=false max=0.0000095 mean=0.0000015
+m-sem deployed=true max=0.0000095 mean=0.0000015
+l-seg deployed=false max=0.0001183 mean=0.0000022
+l-seg deployed=true max=0.0001297 mean=0.0000023
+l-pose deployed=false max=0.0000916 mean=0.0000011
+l-pose deployed=true max=0.0000877 mean=0.0000012
+l-obb deployed=false max=0.0001011 mean=0.0000033
+l-obb deployed=true max=0.0001488 mean=0.0000037
+l-sem deployed=false max=0.0000134 mean=0.0000016
+l-sem deployed=true max=0.0000134 mean=0.0000017
+x-seg deployed=false max=0.0000877 mean=0.0000016
+x-seg deployed=true max=0.0000744 mean=0.0000016
+x-pose deployed=false max=0.0000753 mean=0.0000008
+x-pose deployed=true max=0.0001888 mean=0.0000008
+x-obb deployed=false max=0.0000801 mean=0.0000030
+x-obb deployed=true max=0.0000954 mean=0.0000032
+x-sem deployed=false max=0.0000076 mean=0.0000016
+x-sem deployed=true max=0.0000086 mean=0.0000016
+test task_parity ... ok
+NVIDIA GeForce RTX 3050 Ti Laptop GPU
+yolo26n loss=17.940731 gradient L1=300063.427
+yolo26n-seg loss=29.207125 gradient L1=212057.180
+yolo26n-pose loss=50.589325 gradient L1=612869.734
+yolo26n-obb loss=24.372517 gradient L1=118966.942
+yolo26n-sem loss=17.604511 gradient L1=183179.037
+yolo26s loss=18.396938 gradient L1=711987.712
+yolo26s-seg loss=27.253128 gradient L1=1056028.909
+yolo26s-pose loss=48.024441 gradient L1=4330967.016
+yolo26s-obb loss=25.066042 gradient L1=628455.603
+yolo26s-sem loss=6.821959 gradient L1=395591.696
+yolo26m loss=17.288418 gradient L1=1301739.767
+yolo26m-seg loss=24.703341 gradient L1=3739687.317
+yolo26m-pose loss=34.967209 gradient L1=4722116.317
+yolo26m-obb loss=26.246681 gradient L1=1305202.087
+yolo26m-sem loss=8.895390 gradient L1=709340.634
+yolo26l loss=15.199459 gradient L1=2986685.220
+yolo26l-seg loss=24.821754 gradient L1=4829786.880
+yolo26l-pose loss=37.448418 gradient L1=2748940.110
+yolo26l-obb loss=25.872948 gradient L1=1048886.049
+yolo26l-sem loss=9.270258 gradient L1=1141000.586
+yolo26x loss=14.434845 gradient L1=2630740.518
+yolo26x-seg loss=24.248632 gradient L1=5749749.287
+yolo26x-pose loss=35.650864 gradient L1=10110253.639
+yolo26x-obb loss=25.050720 gradient L1=1400799.165
+yolo26x-sem loss=9.285757 gradient L1=1768741.060
+test train_all_heads_and_scales_on_gpu ... ok
+test transfer_new_taxonomies_and_keypoints ... Matched 1/2 classes by name
+Matched 1/2 classes by name
+Matched 1/2 classes by name
+Matched 1/2 classes by name
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 72.50s
+
+     Running tests\workflow.rs (target\release\build\yolo26/72a593be446ddb21\out\workflow-72a593be446ddb21.exe)
+
+running 3 tests
+test rejects_non_native_weights ... ok
+test task_checkpoints_and_exports ... ok
+test train_resume_export_predict ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.90s
+
+   Doc-tests yolo26
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+Windows x64 | v0.1.0 epoch 2 -> v0.2.0 epoch 3 with --device gpu --gpu-optimizer
+Export and validate the new deployment with --device gpu --amp --imgsz 128 --batch 2
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=false
+XiyiML Vulkan · resident AdamW optimizer and EMA
+YOLO26n | 80 classes | 4 train, 4 val | AdamW lr0=0.000119 | target/resume/detect
+epoch 3/3 batch 1/2 loss=17.62845 lr=0.0000405
+epoch 3/3 batch 2/2 loss=16.63357 lr=0.0000405
+detect P=0.63776 R=0.26667 mAP50=0.36825 mAP50-95=0.28898
+2408932 parameters · target/resume/detect/deploy.safetensors
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=true
+4 images   detect P=0.63774 R=0.26667 mAP50=0.36825 mAP50-95=0.28898
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=false
+XiyiML Vulkan · resident AdamW optimizer and EMA
+YOLO26n-seg | 80 classes | 4 train, 4 val | AdamW lr0=0.000119 | target/resume/segment
+epoch 3/3 batch 1/2 loss=32.56986 lr=0.0000405
+epoch 3/3 batch 2/2 loss=23.92953 lr=0.0000405
+segment P=0.47955 R=0.35000 mAP50=0.35281 mAP50-95=0.22950 | box P=0.44730 R=0.43333 mAP50=0.49461 mAP50-95=0.27012
+2722980 parameters · target/resume/segment/deploy.safetensors
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=true
+4 images   segment P=0.47955 R=0.35000 mAP50=0.35281 mAP50-95=0.22950 | box P=0.44721 R=0.43333 mAP50=0.49461 mAP50-95=0.27012
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=false
+XiyiML Vulkan · resident AdamW optimizer and EMA
+YOLO26n-pose | 1 classes | 4 train, 4 val | AdamW lr0=0.002 | target/resume/pose
+epoch 3/3 batch 1/2 loss=44.36663 lr=0.0006800
+epoch 3/3 batch 2/2 loss=59.63590 lr=0.0006800
+pose P=0.45239 R=0.07143 mAP50=0.03960 mAP50-95=0.00792 | box P=0.78823 R=0.26890 mAP50=0.41254 mAP50-95=0.21940
+2926494 parameters · target/resume/pose/deploy.safetensors
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=true
+4 images   pose P=0.45235 R=0.07143 mAP50=0.03960 mAP50-95=0.00792 | box P=0.78823 R=0.26890 mAP50=0.41254 mAP50-95=0.21940
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=false
+XiyiML Vulkan · resident AdamW optimizer and EMA
+YOLO26n-obb | 15 classes | 4 train, 4 val | AdamW lr0=0.000526 | target/resume/obb
+epoch 3/3 batch 1/2 loss=23.36191 lr=0.0001788
+epoch 3/3 batch 2/2 loss=14.81453 lr=0.0001788
+obb P=0.14286 R=0.33333 mAP50=0.28845 mAP50-95=0.24307
+2449332 parameters · target/resume/obb/deploy.safetensors
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=true
+4 images   obb P=0.14286 R=0.33333 mAP50=0.28845 mAP50-95=0.24307
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=false
+XiyiML Vulkan · resident AdamW optimizer and EMA
+YOLO26n-sem | 19 classes | 4 train, 4 val | AdamW lr0=0.000435 | target/resume/semantic
+epoch 3/3 batch 1/2 loss=6.31109 lr=0.0001479
+epoch 3/3 batch 2/2 loss=5.49883 lr=0.0001479
+pixel accuracy=0.77181 mIoU=0.20962
+1552795 parameters · target/resume/semantic/deploy.safetensors
+XiyiML Vulkan · NVIDIA GeForce RTX 3050 Ti Laptop GPU · AMP=true
+4 images   pixel accuracy=0.77181 mIoU=0.20962

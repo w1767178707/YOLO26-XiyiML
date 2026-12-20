@@ -1,6 +1,6 @@
 # YOLO26 多任务实现和验收
 
-验证日期为 2026 年 12 月 18 日。本工程固定 [Ultralytics 8.4.244](https://pypi.org/project/ultralytics/8.4.244/) 的模型定义和损失逻辑。XiyiML 与 GPU 扩展为 `0.1.4-alpha`。架构、任务头和训练项分别对照 [YOLO26 配置](https://github.com/ultralytics/ultralytics/tree/v8.4.244/ultralytics/cfg/models/26)、[head.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/nn/modules/head.py)、[block.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/nn/modules/block.py)、[loss.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/utils/loss.py)、[tal.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/utils/tal.py) 和 [ops.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/utils/ops.py)。
+v0.2.0 使用 [XiyiML 0.1.5-alpha](https://github.com/w1767178707/XiyiML/releases/tag/v0.1.5-alpha) 和同版本的 Vulkan 扩展，沿用 [Ultralytics 8.4.244](https://pypi.org/project/ultralytics/8.4.244/) 的模型定义与损失逻辑。架构、任务头和训练项分别对照 [YOLO26 配置](https://github.com/ultralytics/ultralytics/tree/v8.4.244/ultralytics/cfg/models/26)、[head.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/nn/modules/head.py)、[block.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/nn/modules/block.py)、[loss.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/utils/loss.py)、[tal.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/utils/tal.py) 和 [ops.py](https://github.com/ultralytics/ultralytics/blob/v8.4.244/ultralytics/utils/ops.py)。
 
 ## 模型尺寸和分支
 
@@ -15,6 +15,18 @@
 | x | 58,993,368 | 70,693,800 | 62,731,860 | 62,661,528 | 40,157,702 |
 
 [模型解析](../src/model/config.rs) 按各任务 YAML 计算深度、宽度和重复次数，复用 [XiyiML 模块](../src/model/blocks.rs)。水平框、实例分割、姿态与 OBB 共用 P3、P4、P5 特征和双头训练流程。步幅为 8、16、32，回归四个连续距离。训练时一对一分支对输入特征执行 detach。ProgLoss 将一对多分支权重从 0.8 线性降至 0.1，一对一取互补值。推理只走一对一分支，全局按类别分数选 top-k，无 NMS。
+
+### XiyiML 多输出接口
+
+[`Module::forward_multi`](../src/model/mod.rs) 接收单个 RGB 图像批次，调用形式为 `model.forward_multi(&[&x])?`，使用前引入 `xiyiml::nn::Module`。输入是 F32 的 `[B, 3, H, W]` 张量。返回值按下表排列，每组三个尺度都按 P3、P4、P5 排序。训练输出保留梯度依赖，推理时可在 `xiyiml::no_grad` 中调用，也可以使用 `infer_task` 或 `semantic`。
+
+| 任务 | 推理输出 | 训练输出 |
+| --- | --- | --- |
+| 检测、姿态与旋转框 | 3 张一对一预测图 | 3 张一对一、3 张一对多预测图，姿态训练额外通道包含关键点不确定性 |
+| 实例分割 | 3 张一对一预测图、原型图 | 3 张一对一、3 张一对多预测图、原型图和辅助语义输出 |
+| 语义分割 | P3 主输出 | P3 主输出、P4 辅助输出 |
+
+检测类任务的 `forward_train` 把同一批输出整理为具名字段。`Module::forward` 只用于推理，检测类任务返回按位置拼接的一对一预测，实例分割需要原型图时请选用多输出接口。
 
 ### 实例分割
 
@@ -40,7 +52,23 @@ JSON 中 `obb` 为 `[cx, cy, width, height, radians]`，角度规范到 `[0, π/
 
 多类在上采样后取 argmax，二分类阈值为零。撤销填充后用最近邻还原类别 ID，原图叠加图与灰度 ID 图分开保存。验证统计有效像素准确率和真值中出现类别的 mIoU，二分类仅计算前景 IoU。
 
-## 数值与流程核验
+## 验证方式
+
+混合精度、单机多卡、单卡驻留优化器和跨设备断点测试命令见 [GPU 指南](GPU.zh-CN.md)。
+
+### v0.2.0 Linux CPU 验证
+
+[Linux 验证日志](linux-v0.2.0.log) 包含输入文件摘要、运行输出和版本对照。最终 ELF 依赖的最高 glibc 符号版本为 `GLIBC_2.28`。实际运行使用 QEMU TCG、x86-64 客机、Linux 6.12.115 和 glibc 2.36。客机没有硬件 Vulkan 适配器，本次升级未实测 Linux GPU。
+
+- **五任务推理**使用 n 档权重和 128×128 输入。逐一核对各任务的样例图片和 SafeTensors 文件后，运行检测、实例分割、姿态、旋转框和语义分割。输出的 5 个 JSON、5 张标注图、2 张实例掩码和 1 张语义 ID 图共 13 个文件，SHA-256 全部与 [v0.1.0 的相同输入](linux-all.log) 匹配。
+- **训练和重载**使用 COCO8 的训练图 `000000000009.jpg` 和验证图 `000000000036.jpg`。检测 n 档、SGD、64×64、批量 1、关闭增强。第 1 轮保存最佳权重和训练断点，导出融合模型后在 128×128 下重载预测，再从 `last.safetensors` 续训到第 2 轮。最佳权重、导出模型与重载预测的 PNG 和 JSON 均匹配[历史记录](linux-train.log)。
+- **跨版本续训**分别用 v0.1.0 和 v0.2.0 生成第 1 轮的 SGD 断点，再用 v0.2.0 恢复，两次都成功完成第 2 轮。两份 `results.csv` 逐字节相同，各轮含优化器状态的 `last.safetensors` 摘要存在差异。
+
+这组检查覆盖文件兼容、模型执行和断点恢复。样本数量和输入尺寸不足以判断训练收敛或推理性能。
+
+### v0.1.0 历史记录
+
+以下日志和小样本结果保存自 2026 年 12 月 18 日的验证，使用 XiyiML `0.1.4-alpha`。对应模型规模和预训练权重保持不变。
 
 1. 使用社区预训练 SafeTensors 和原检测 SafeTensors，在工程外用固定版本的官方模型严格匹配键和形状，生成 [参考张量](../tests/fixtures)。参考环境使用 PyTorch，项目构建、运行和回归测试只使用 Rust。固定输入为 `[1,3,64,96]`，第 i 个元素为 `((i*37+11)%256)/255`。检测类按锚点连接三个尺度。实例分割另比较全部原型，语义分割比较整张主分支输出。
 2. [检测对照](../tests/model.rs) 和 [多任务对照](../tests/tasks.rs) 同时验证参数量、未融合与融合后输出。本次 50 组最大绝对误差为 0.0003910。数值对照检验的是相同权重下的网络计算，权重仓库来源另见 [README](../README.md)。
@@ -49,7 +77,7 @@ JSON 中 `obb` 为 `[cx, cy, width, height, radians]`，角度规范到 `[0, π/
 5. Linux 使用 x86-64 ELF，glibc 所需最高版本符号为 2.28。在 QEMU TCG、Linux 6.12.115、glibc 2.36 客机实跑 [五任务预测](linux-all.log)、[检测训练](linux-train.log)、[其余四任务训练](linux-task-training.log)。各用一张训练图和一张验证图做 64×64 单轮 SGD，保存最佳与断点权重，导出并重载预测。OBB 短训后样例的最高分约 0.1704，默认阈值下为空，[降低阈值至 0.01](linux-obb-training-001.log) 后得到 9 个候选。训练流程测试不用于评价收敛。
 6. [两平台 CPU 对照](windows-compare.log) 用相同 n 档预训练权重、五张同名输入图片和 128×128 输入，13 个结果文件 SHA-256 一致。不同硬件和驱动下的浮点结果可能有差异。Linux 虚拟机未提供硬件 Vulkan 适配器，GPU 性能和反向测试由 Windows 实机完成。
 
-### Windows Vulkan 小样本结果
+### v0.1.0 Windows Vulkan 小样本结果
 
 五套数据各取 4 张验证图。每档使用预训练权重、方形 640×640、批量 1。前四项为各自 mAP50–95，阈值 0.001，最多 300 个候选。最后一列为语义 mIoU。[原始日志](validation-640.log) 还记录了 precision、recall、mAP50、伴随框指标与像素准确率。这个样例规模只适合检验工作流。
 

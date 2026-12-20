@@ -1,11 +1,11 @@
 # YOLO26 · Rust + XiyiML
 
 [![Windows and Linux](https://github.com/w1767178707/YOLO26-XiyiML/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/w1767178707/YOLO26-XiyiML/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/w1767178707/YOLO26-XiyiML?label=Release)](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.1.0)
-[![XiyiML](https://img.shields.io/badge/XiyiML-0.1.4--alpha-006A74)](https://github.com/w1767178707/XiyiML)
+[![Release](https://img.shields.io/github/v/release/w1767178707/YOLO26-XiyiML?label=Release)](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.2.0)
+[![XiyiML](https://img.shields.io/badge/XiyiML-0.1.5--alpha-006A74)](https://github.com/w1767178707/XiyiML)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-4169A0)](LICENSE)
 
-[English](README.en.md) · [下载程序与权重](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.1.0) · [训练指南](docs/TRAINING.zh-CN.md) · [GPU 实测](docs/GPU.zh-CN.md) · [实现与验证](docs/TASKS.zh-CN.md)
+[English](README.en.md) · [下载 v0.2.0 程序](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.2.0) · [25 份权重](#模型与数据) · [训练指南](docs/TRAINING.zh-CN.md) · [GPU 实测](docs/GPU.zh-CN.md) · [实现与验证](docs/TASKS.zh-CN.md)
 
 用纯 Rust 和 [XiyiML](https://github.com/w1767178707/XiyiML) 在 Windows 和 Linux 上训练、验证和部署 YOLO26。五种任务均提供 **n、s、m、l、x** 五档模型。默认使用 CPU，可通过 Vulkan 加速网络前向与反向传播。
 
@@ -17,32 +17,36 @@
 
 同一张 [COCO8](https://docs.ultralytics.com/datasets/detect/coco8/) 验证图 `000000000036.jpg` 的三种预测结果。实例分割还会为每个目标单独保存二值掩码。
 
+**v0.2.0** 将 CPU 和 Vulkan 后端同步到 [XiyiML 0.1.5-alpha](https://github.com/w1767178707/XiyiML/releases/tag/v0.1.5-alpha)，支持多输出求导、单卡 GPU 优化器、混合精度注意力和单机多卡训练。旧版 [v0.1.0](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.1.0) 的 25 份权重和训练断点可直接复用，无需转换或重新下载。
+
 ## 快速开始
 
 只做推理时，下载一个平台程序和一份权重即可。将一张待测图片命名为 `photo.jpg`，放入当前目录。以下示例运行 n 档目标检测，结果写入 `runs/detect/predict*`。
 
 | 系统 | 程序 | 环境 |
 | --- | --- | --- |
-| Windows x64 | [yolo26.exe](https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0/yolo26.exe) | PowerShell |
-| Linux x86-64 | [yolo26](https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0/yolo26) | glibc 2.28 或更高 |
+| Windows x64 | [yolo26.exe](https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.2.0/yolo26.exe) | PowerShell |
+| Linux x86-64 | [yolo26](https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.2.0/yolo26) | glibc 2.28 或更高 |
 
 ### Windows PowerShell
 
 ```powershell
-$release = "https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0"
+$release = "https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.2.0"
+$weights = "https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0"
 New-Item -ItemType Directory -Path bin, weights -Force | Out-Null
 Invoke-WebRequest "$release/yolo26.exe" -OutFile bin/yolo26.exe
-Invoke-WebRequest "$release/yolo26n.safetensors" -OutFile weights/yolo26n.safetensors
+Invoke-WebRequest "$weights/yolo26n.safetensors" -OutFile weights/yolo26n.safetensors
 .\bin\yolo26.exe predict source=photo.jpg
 ```
 
 ### Linux Bash
 
 ```bash
-release=https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0
+release=https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.2.0
+weights=https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0
 mkdir -p bin weights
 curl -fL "$release/yolo26" -o bin/yolo26
-curl -fL "$release/yolo26n.safetensors" -o weights/yolo26n.safetensors
+curl -fL "$weights/yolo26n.safetensors" -o weights/yolo26n.safetensors
 chmod +x bin/yolo26
 ./bin/yolo26 predict source=photo.jpg
 ```
@@ -103,17 +107,31 @@ chmod +x bin/yolo26
 ./bin/yolo26 pose val device=gpu adapter=3050
 ```
 
-`device=gpu` 需要 Vulkan 驱动和硬件适配器。`adapter` 可选，按设备名片段选择显卡。设备初始化失败时会报告错误。XiyiML 在 GPU 上执行网络前向、反向，图像处理、标签分配、损失、优化器和解码在 CPU 上执行。
+先运行 `devices`，再按名称片段或编号选卡。下列训练示例使用 COCO8 和 n 档检测权重。两种训练方式任选其一。
 
-以下为 Windows、i7-12700H 与 RTX 3050 Ti Laptop 4 GiB 上的 **n 档网络前向** 中位耗时。使用单张 640×640 合成输入，预热一次后测三次，计入输入上传和输出读回，不计加载、图片解码或绘图。
+```bash
+./bin/yolo26 train device=gpu 'adapter=#0' gpu_optimizer=true optimizer=adamw amp=true model=weights/yolo26n.safetensors batch=2 imgsz=128 epochs=1
+./bin/yolo26 train device=gpu 'adapter=#0,#1' model=weights/yolo26n.safetensors batch=4 imgsz=128 epochs=1
+```
+
+| 设置 | 计算位置和限制 |
+| --- | --- |
+| `device=gpu` | Vulkan 执行网络前向和反向，默认 CPU 更新参数。显卡初始化失败时明确报错。 |
+| `gpu_optimizer=true` | 单卡 AdamW 或 SGD。参数、梯度累积、优化器状态和 EMA 驻留显存。检测类任务的分类 BCE 也在 GPU 计算。标签分配、其他损失、姿态流模型与解码仍在 CPU。 |
+| `amp=true` | 在支持 `SHADER_F16` 的显卡上启用注意力前向的 F16 矩阵乘法，使用 F32 累加。卷积、参数和反向传播保持 F32。 |
+| `'adapter=#0,#1'` | 单机多卡按样本拆分训练批次，各卡独立计算 BN，CPU 汇总梯度、更新参数并验证。与 `gpu_optimizer=true` 互斥。 |
+
+这些选项在每次运行时指定，续训可切换设备。完整示例和显存注意事项见 [GPU 指南](docs/GPU.zh-CN.md)。
+
+以下为 v0.2.0 在 Windows、i7-12700H 与 RTX 3050 Ti Laptop 4 GiB 上的 [n 档前向耗时](docs/benchmark-v0.2.0.log)。单张 640×640 合成输入，F32 部署模式，各预热一次后测五次取中位数。计入输入上传和输出读回，不计模型加载、解码或绘图。
 
 | 任务 | CPU | Vulkan |
 | --- | ---: | ---: |
-| 目标检测 | 432.86 ms | 16.81 ms |
-| 实例分割 | 625.22 ms | 22.93 ms |
-| 姿态估计 | 477.90 ms | 20.81 ms |
-| 旋转框 | 453.53 ms | 14.34 ms |
-| 语义分割 | 321.43 ms | 10.39 ms |
+| 目标检测 | 368.69 ms | 14.45 ms |
+| 实例分割 | 508.47 ms | 22.73 ms |
+| 姿态估计 | 429.11 ms | 20.76 ms |
+| 旋转框 | 390.86 ms | 14.34 ms |
+| 语义分割 | 283.56 ms | 10.13 ms |
 
 [完整性能报告](docs/GPU.zh-CN.md) 包含各档测量与 CPU 对照。Linux 在无 GPU 直通的 QEMU 客机里验证了 CPU 路径，尚未实测 Linux 硬件 Vulkan。
 
@@ -129,7 +147,7 @@ cargo run --release --locked -- detect info --scale n
 cargo test --release --locked -- --test-threads=1
 ```
 
-构建结果位于 `target/release/`。只需要 CPU 时可用 `cargo build --release --locked --no-default-features`。默认测试不依赖模型下载或显卡。下载全部 25 份权重、五套示例数据，并配置 Vulkan 后，可运行完整验收。
+构建结果位于 `target/release/`。只需要 CPU 时可用 `cargo build --release --locked --no-default-features`。默认测试不依赖模型下载或显卡。完整验收需要 25 份权重、五套示例数据和两张可用的 Vulkan 显卡，默认显卡还需支持 `SHADER_F16`。单卡或不支持 F16 时可按 [GPU 指南](docs/GPU.zh-CN.md) 分项测试。
 
 ```bash
 cargo test --release --locked -- --include-ignored --nocapture --test-threads=1
@@ -141,8 +159,9 @@ cargo run --release --locked --example gpu -- weights/yolo26n-seg.safetensors 64
 
 ## 验证记录
 
-- Windows 本地 [57 项测试](docs/validation.log) 通过。25 个模型均做了官方参考张量对照、[640×640 实图验证](docs/validation-640.log) 与 96×96 单批反向传播。五个 n 档另测了 [GPU 微调、续训和导出](docs/gpu-train.log)。
-- Linux CPU 完成 [五项推理](docs/linux-all.log)、[检测训练](docs/linux-train.log)、[其余四任务训练及重载](docs/linux-task-training.log)。在相同的五张输入和 n 档预训练权重下，两平台的 [13 份输出文件](docs/windows-compare.log) SHA-256 一致。
+- Windows 版通过了 [75 项测试](docs/validation-v0.2.0.log)。25 份权重在融合前后共做了 50 组参考张量对照，最大绝对误差为 0.0003910。五个 n 档模型均从旧版第 2 轮断点在 GPU 上续训到第 3 轮，完成导出和混合精度验证。
+- RTX 3050 Ti Laptop 与 Iris Xe 联合完成五类任务的双卡前向和反向。检测与语义分割还验证了在 CPU、单卡和双卡之间切换并续训。
+- Linux x86-64 在 QEMU 中完成 [五任务推理与检测训练](docs/linux-v0.2.0.log)。使用相同输入和 n 档权重时，13 份图片与 JSON 的 SHA-256 均与 v0.1.0 一致。
 - 样例验证集每项仅 4 张图片，用来检查工作流。尚未进行全数据集重训或完整基准评测。实现细节见 [YOLO26 和 XiyiML 调研](docs/RESEARCH.zh-CN.md) 与 [多任务结构和损失](docs/TASKS.zh-CN.md)。
 
 ## 来源、校验与许可

@@ -1,11 +1,11 @@
 # YOLO26 · Rust + XiyiML
 
 [![Windows and Linux](https://github.com/w1767178707/YOLO26-XiyiML/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/w1767178707/YOLO26-XiyiML/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/w1767178707/YOLO26-XiyiML?label=Release)](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.1.0)
-[![XiyiML](https://img.shields.io/badge/XiyiML-0.1.4--alpha-006A74)](https://github.com/w1767178707/XiyiML)
+[![Release](https://img.shields.io/github/v/release/w1767178707/YOLO26-XiyiML?label=Release)](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.2.0)
+[![XiyiML](https://img.shields.io/badge/XiyiML-0.1.5--alpha-006A74)](https://github.com/w1767178707/XiyiML)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-4169A0)](LICENSE)
 
-[简体中文](README.md) · [Release files](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.1.0) · [Native Rust example](examples/native.rs) · [Vulkan benchmark](examples/gpu.rs)
+[简体中文](README.md) · [v0.2.0 binaries](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.2.0) · [25 checkpoints](#models-and-datasets) · [Native Rust example](examples/native.rs) · [Vulkan benchmark](examples/gpu.rs)
 
 Train, resume, evaluate and deploy YOLO26 in Rust on Windows and Linux. [XiyiML](https://github.com/w1767178707/XiyiML) runs the network on CPU or Vulkan. All five tasks support the **n, s, m, l and x** model sizes.
 
@@ -17,27 +17,31 @@ The runtime loads native SafeTensors, including training checkpoints and fused d
 
 Three predictions on validation image `000000000036.jpg` from [COCO8](https://docs.ultralytics.com/datasets/detect/coco8/).
 
+**v0.2.0** uses [XiyiML 0.1.5-alpha](https://github.com/w1767178707/XiyiML/releases/tag/v0.1.5-alpha) on both CPU and Vulkan. The new multi-output interface supports functional gradients. All 25 SafeTensors downloads remain on [v0.1.0](https://github.com/w1767178707/YOLO26-XiyiML/releases/tag/v0.1.0). Existing weights and training checkpoints work without conversion.
+
 ## Run your first prediction
 
-Put an image named `photo.jpg` in the current directory. These commands download the executable and the smallest detector. You can also download the files manually for [Windows x64](https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0/yolo26.exe) or [Linux x86-64](https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0/yolo26) with glibc 2.28 or newer.
+Put an image named `photo.jpg` in the current directory. These commands download the executable and the smallest detector. You can also download the files manually for [Windows x64](https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.2.0/yolo26.exe) or [Linux x86-64](https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.2.0/yolo26) with glibc 2.28 or newer.
 
 **Windows PowerShell**
 
 ```powershell
-$release = "https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0"
+$release = "https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.2.0"
+$weights = "https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0"
 New-Item -ItemType Directory -Path bin, weights -Force | Out-Null
 Invoke-WebRequest "$release/yolo26.exe" -OutFile bin/yolo26.exe
-Invoke-WebRequest "$release/yolo26n.safetensors" -OutFile weights/yolo26n.safetensors
+Invoke-WebRequest "$weights/yolo26n.safetensors" -OutFile weights/yolo26n.safetensors
 .\bin\yolo26.exe predict source=photo.jpg
 ```
 
 **Linux Bash**
 
 ```bash
-release=https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0
+release=https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.2.0
+weights=https://github.com/w1767178707/YOLO26-XiyiML/releases/download/v0.1.0
 mkdir -p bin weights
 curl -fL "$release/yolo26" -o bin/yolo26
-curl -fL "$release/yolo26n.safetensors" -o weights/yolo26n.safetensors
+curl -fL "$weights/yolo26n.safetensors" -o weights/yolo26n.safetensors
 chmod +x bin/yolo26
 ./bin/yolo26 predict source=photo.jpg
 ```
@@ -91,9 +95,25 @@ Run these commands in a checkout containing `weights/yolo26n-seg.safetensors` an
 - Export folds batch normalization and removes training-only branches. Keep an unfused checkpoint if you intend to continue training.
 - Use `devices` to list Vulkan hardware and `device=gpu` for training or prediction. Use `adapter=3050` to match a particular device name. GPU initialization errors are reported to the caller.
 
+## Vulkan training
+
+Run `devices` first. With the COCO8 dataset and n detector weights, choose one of these training commands.
+
+```bash
+./bin/yolo26 train device=gpu 'adapter=#0' gpu_optimizer=true optimizer=adamw amp=true model=weights/yolo26n.safetensors batch=2 imgsz=128 epochs=1
+./bin/yolo26 train device=gpu 'adapter=#0,#1' model=weights/yolo26n.safetensors batch=4 imgsz=128 epochs=1
+```
+
+- `device=gpu` runs the network forward and backward on Vulkan. The default optimizer runs on the CPU.
+- `gpu_optimizer=true` keeps weights, accumulated gradients, AdamW or SGD state and EMA on a single GPU. Classification BCE for the detection heads runs on the device. Assignment, other losses, the pose flow and decoding still use the CPU.
+- `amp=true` uses native F16 products and F32 accumulation in forward attention on adapters with `SHADER_F16`. Parameters, convolutions and backpropagation stay in F32.
+- `'adapter=#0,#1'` splits each batch between local GPUs with per-replica BatchNorm. The CPU combines gradients, updates weights and runs validation. Omit `gpu_optimizer=true` when using multiple adapters.
+
+Pass these runtime options again when resuming. You may switch devices between runs.
+
 ## Build and test
 
-Install Rustup and a system linker. The project pins Rust 1.100.1 and XiyiML 0.1.4-alpha. The executable goes into `target/release/`. For CPU-only builds, add `--no-default-features` to the build command.
+Install Rustup and a system linker. The project pins Rust 1.100.1 and XiyiML 0.1.5-alpha. The executable goes into `target/release/`. For CPU-only builds, add `--no-default-features` to the build command.
 
 ```bash
 git clone https://github.com/w1767178707/YOLO26-XiyiML.git
@@ -103,7 +123,7 @@ cargo run --release --locked -- detect info --scale n
 cargo test --release --locked -- --test-threads=1
 ```
 
-Default tests run without external datasets, weights or GPU hardware. For the complete suite, install a Vulkan driver, download all checkpoints and extract all five sample datasets.
+Default tests run without external datasets, weights or GPU hardware. The complete suite needs two Vulkan adapters, F16 support on the default adapter, all 25 checkpoints and the five sample datasets. See the [GPU guide](docs/GPU.zh-CN.md) for individual tests.
 
 ```bash
 cargo test --release --locked -- --include-ignored --nocapture --test-threads=1
@@ -113,10 +133,10 @@ cargo run --release --locked --example gpu -- weights/yolo26n-seg.safetensors 64
 
 ## Validation and limitations
 
-- [Windows test log](docs/validation.log) covers 57 tests. All 25 models were checked against reference tensors, evaluated on small datasets at [640×640](docs/validation-640.log) and run through a GPU backward pass at 96×96.
-- On an RTX 3050 Ti Laptop 4 GiB, the n detector took 16.81 ms and the n instance segmenter took 22.93 ms for a forward pass. These medians use three runs after one warm-up on a single 640×640 synthetic input. Timings include transfers and exclude image processing, decoding and rendering. See the [benchmark report in Chinese](docs/GPU.zh-CN.md).
-- Vulkan runs network forward and backward operations. Data processing, assignment, losses, optimizer updates and postprocessing run on CPU.
-- The Linux x86-64 guest ran [inference](docs/linux-all.log), [detector training](docs/linux-train.log) and [training for the other four tasks](docs/linux-task-training.log). All 13 files in a [CPU output comparison](docs/windows-compare.log) matched byte for byte between the two platforms. The Linux guest had no GPU passthrough, so Linux Vulkan hardware remains untested.
+- [75 Windows tests](docs/validation-v0.2.0.log) passed. The largest absolute error in 50 comparisons of raw and fused models against reference tensors was 0.0003910. All five n models resumed from v0.1.0 checkpoints on the GPU, trained for another epoch and passed export and mixed-precision validation.
+- Two-adapter tests used an RTX 3050 Ti Laptop and Iris Xe for all tasks. Detection and semantic segmentation also resumed across CPU, single-GPU and dual-GPU runs.
+- In the [v0.2.0 F32 benchmark](docs/benchmark-v0.2.0.log), the n detector took 14.45 ms and the n instance segmenter took 22.73 ms on an RTX 3050 Ti Laptop. Medians cover five forward passes after one warm-up on a single 640×640 synthetic input. Timings include transfers and exclude image processing, decoding and rendering.
+- The [Linux x86-64 QEMU guest](docs/linux-v0.2.0.log) ran CPU inference on five tasks and detector training. All 13 image and JSON files matched v0.1.0 byte for byte. Linux Vulkan hardware remains untested.
 - The sample validation splits have four images each. Full training runs and full benchmark evaluations have not been performed.
 
 ## Attribution and license

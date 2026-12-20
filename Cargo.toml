@@ -1,6 +1,6 @@
 [package]
 name = "yolo26"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.100"
 license = "AGPL-3.0-only"
@@ -12,8 +12,8 @@ default = ["gpu"]
 gpu = ["dep:xiyiml-gpu"]
 
 [dependencies]
-xiyiml = "=0.1.4-alpha"
-xiyiml-gpu = { path = "vendor/xiyiml-gpu", version = "=0.1.4-alpha", optional = true }
+xiyiml = "=0.1.5-alpha"
+xiyiml-gpu = { path = "vendor/xiyiml-gpu", version = "=0.1.5-alpha", optional = true }
 anyhow = "1"
 font8x8 = "0.3"
 clap = { version = "4", features = ["derive"] }

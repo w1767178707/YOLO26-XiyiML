@@ -1,10 +1,12 @@
 //! Training and validation share the same preprocessing, decoder and checkpoint schema.
+mod parallel;
 use crate::{
     Scale, Task, Yolo26,
     data::Dataset,
     detect,
     loss::task_loss,
     metrics::{Metrics, Scores},
+    model::gpu,
     optim::{Kind, Optimizer},
     semantic, weights,
 };
@@ -227,8 +229,7 @@ fn variables(model: &Yolo26) -> BTreeMap<String, xiyiml::Tensor> {
 
 /// EMA runs in its own evaluation-mode model. The main checkpoint namespace
 /// always holds prediction-ready weights, including in resumable checkpoints.
-fn update_ema(ema: &Yolo26, model: &Yolo26, updates: usize) -> Result<()> {
-    let d = 0.9999 * (1. - (-(updates as f64) / 2000.).exp());
+fn update_ema(ema: &Yolo26, model: &Yolo26, d: f64) -> Result<()> {
     let src = variables(model);
     no_grad(|| -> Result<()> {
         for (key, dest) in variables(ema) {
@@ -251,8 +252,131 @@ struct Progress {
     warm_bias: f64,
 }
 
-pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Path) -> Result<()> {
+/// Runtime options are independent of checkpoint configuration, so a run
+/// can resume on another machine or move the same optimizer between CPU and GPU.
+#[derive(Clone, Debug, Default)]
+pub struct TrainOptions {
+    /// None keeps the calling thread's backend. An empty list picks the
+    /// default GPU. Two or more adapter selectors enable data parallelism.
+    pub adapters: Option<Vec<String>>,
+    /// Request F16 attention products when opening the selected GPU(s).
+    pub amp: bool,
+    /// Keep AdamW or SGD and the EMA on a single GPU.
+    pub gpu_optimizer: bool,
+}
+
+impl TrainOptions {
+    fn open(&self, batch: usize) -> Result<Option<gpu::Session>> {
+        let Some(names) = &self.adapters else {
+            ensure!(!self.amp, "AMP requires selecting a GPU");
+            ensure!(
+                !self.gpu_optimizer || gpu::enabled(),
+                "--gpu-optimizer requires --device gpu"
+            );
+            return Ok(None);
+        };
+        ensure!(
+            !gpu::enabled(),
+            "a GPU session is already active on the training thread"
+        );
+        ensure!(
+            names.iter().all(|s| !s.trim().is_empty()),
+            "empty GPU selector"
+        );
+        if names.len() > 1 {
+            ensure!(!self.gpu_optimizer, "--gpu-optimizer requires a single GPU");
+            if batch < names.len() {
+                eprintln!(
+                    "Batch size {batch} can use only {batch} of {} selected GPUs",
+                    names.len()
+                );
+            }
+            return Ok(None);
+        }
+        let session = gpu::enable_with_precision(names.first().map(String::as_str), self.amp)?;
+        eprintln!("XiyiML Vulkan · {session} · AMP={}", self.amp);
+        Ok(Some(session))
+    }
+}
+
+enum Training {
+    Host {
+        optimizer: Box<Optimizer>,
+        parallel: Option<parallel::Parallel>,
+    },
+    #[cfg(feature = "gpu")]
+    Device(Box<gpu::Resident>),
+}
+
+// Both single-device training and each data-parallel worker use exactly the
+// same task criteria and CPU-side autograd boundary.
+fn host_backward(
+    model: &Yolo26,
+    x: &xiyiml::Tensor,
+    labels: &[crate::data::Label],
+    ids: &[u8],
+    city: bool,
+    epoch: usize,
+    epochs: usize,
+) -> Result<f64> {
+    let loss = if model.task() == Task::Semantic {
+        let (main, aux) = model.semantic(x)?;
+        semantic::loss(&main, aux.as_ref(), ids, x.shape()[2], city)?
+    } else {
+        task_loss(
+            &model.forward_train(x)?,
+            labels,
+            model.flow(),
+            epoch,
+            epochs,
+        )?
+    };
+    let value = loss.item()?;
+    ensure!(value.is_finite(), "nonfinite loss");
+    loss.backward()?;
+    Ok(value)
+}
+
+impl Training {
+    #[allow(clippy::too_many_arguments)]
+    fn backward(
+        &mut self,
+        model: &Yolo26,
+        x: &xiyiml::Tensor,
+        labels: &[crate::data::Label],
+        ids: &[u8],
+        city: bool,
+        epoch: usize,
+        epochs: usize,
+    ) -> Result<f64> {
+        match self {
+            #[cfg(feature = "gpu")]
+            Self::Device(device) => device.backward(model, x, labels, ids, city, epoch, epochs),
+            Self::Host {
+                parallel: Some(pool),
+                ..
+            } => pool.backward(model, x, labels, ids, city, epoch, epochs),
+            Self::Host { parallel: None, .. } => {
+                host_backward(model, x, labels, ids, city, epoch, epochs)
+            }
+        }
+    }
+}
+
+/// Train on the current thread's existing CPU or Vulkan backend.
+pub fn train(cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Path) -> Result<()> {
+    train_with_options(cfg, init, resume, out, TrainOptions::default())
+}
+
+pub fn train_with_options(
+    mut cfg: Config,
+    init: Option<SafeTensors>,
+    resume: bool,
+    out: &Path,
+    options: TrainOptions,
+) -> Result<()> {
     cfg.check()?;
+    let _session = options.open(cfg.batch)?;
     let data = Dataset::open_task(&cfg.data, "train", cfg.task)?;
     let val = Dataset::open_task(&cfg.data, "val", cfg.task)?;
     let nc = data.names.len();
@@ -265,6 +389,10 @@ pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Pat
     let kind = cfg
         .optimizer
         .unwrap_or(if long { Kind::MuSgd } else { Kind::AdamW });
+    ensure!(
+        !options.gpu_optimizer || kind != Kind::MuSgd,
+        "--gpu-optimizer supports AdamW and SGD only, select --optimizer adamw or sgd"
+    );
     let lr0 = cfg.lr0.unwrap_or(if auto && kind == Kind::AdamW {
         (1e4 / (4 + nc) as f64).round() / 1e6
     } else {
@@ -297,7 +425,6 @@ pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Pat
         .max(1.);
     let decay = cfg.weight_decay * cfg.batch as f64 * acc / cfg.nbs as f64;
     let acc = acc.min(nb.saturating_mul(cfg.epochs) as f64);
-    let mut optimizer = Optimizer::new(model.named_parameters(), kind, decay)?;
     if resume {
         let state = init.as_ref().context("missing resume state")?;
         progress = serde_json::from_str(state.metadata.get("progress").context("missing epoch")?)?;
@@ -319,13 +446,46 @@ pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Pat
             BTreeMap::new(),
         )?;
         weights::restore(&model, &raw, None)?;
-        optimizer.restore(&state.tensors)?;
     } else {
         if let Some(state) = &init {
             weights::restore(&model, state, Some(&data.names))?;
             println!("Transferred YOLO26{} weights", cfg.scale);
         }
         weights::restore(&ema, &weights::snapshot(&model, &data.names)?, None)?;
+    }
+    model.train();
+    let mut training = if options.gpu_optimizer {
+        #[cfg(not(feature = "gpu"))]
+        anyhow::bail!("--gpu-optimizer requires a build with --features gpu");
+        #[cfg(feature = "gpu")]
+        {
+            eprintln!("XiyiML Vulkan · resident {kind:?} optimizer and EMA");
+            Training::Device(Box::new(gpu::Resident::new(&model, &ema, kind, decay)?))
+        }
+    } else {
+        let parallel = if let Some(names) = options.adapters.as_ref().filter(|v| v.len() > 1) {
+            let pool = parallel::Parallel::new(&model, names, options.amp)?;
+            eprintln!(
+                "XiyiML Vulkan · adapters={} · AMP={} · CPU optimizer and EMA",
+                names.join(","),
+                options.amp
+            );
+            Some(pool)
+        } else {
+            None
+        };
+        Training::Host {
+            optimizer: Box::new(Optimizer::new(model.named_parameters(), kind, decay)?),
+            parallel,
+        }
+    };
+    if resume {
+        let state = &init.as_ref().context("missing resume state")?.tensors;
+        match &mut training {
+            Training::Host { optimizer, .. } => optimizer.restore(state)?,
+            #[cfg(feature = "gpu")]
+            Training::Device(device) => device.restore(state)?,
+        }
     }
     drop(init);
     let dir = out.join("weights");
@@ -367,9 +527,13 @@ pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Pat
         out.display()
     );
     let warmup = (cfg.warmup_epochs.min((cfg.epochs - 1) as f64) * nb as f64).round_ties_even();
+    let city = nc == 19
+        && matches!(
+            cfg.data.file_stem().and_then(|s| s.to_str()),
+            Some("cityscapes" | "cityscapes8")
+        );
     let mut indices: Vec<usize> = (0..data.images.len()).collect();
     for epoch in progress.epoch..cfg.epochs {
-        model.train();
         let mut rng = Rng::new(cfg.seed.wrapping_add(epoch as u64));
         indices.sort_unstable();
         rng.shuffle(&mut indices);
@@ -380,30 +544,17 @@ pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Pat
         let mut lr = lr0;
         for (i, chunk) in indices.chunks(cfg.batch).enumerate() {
             let augment = cfg.augment.then_some(&mut rng);
-            let loss = if cfg.task == Task::Semantic {
+            let (x, labels, ids) = if cfg.task == Task::Semantic {
                 let (x, targets) = data.semantic_batch(chunk, cfg.imgsz, augment)?;
-                let (main, aux) = model.semantic(&x)?;
-                let city = nc == 19
-                    && matches!(
-                        cfg.data.file_stem().and_then(|s| s.to_str()),
-                        Some("cityscapes" | "cityscapes8")
-                    );
-                semantic::loss(&main, aux.as_ref(), &targets, cfg.imgsz, city)?
+                (x, vec![], targets)
             } else {
                 let (x, targets) =
                     data.task_batch(chunk, cfg.imgsz, augment, cfg.augment && mosaic)?;
-                let outputs = model.forward_train(&x)?;
-                task_loss(&outputs, &targets, model.flow(), epoch, cfg.epochs)?
+                (x, targets, vec![])
             };
-            let value = loss.item()?;
-            ensure!(
-                value.is_finite(),
-                "nonfinite loss at epoch {} batch {}",
-                epoch + 1,
-                i + 1
-            );
-            loss.backward()?;
-            drop(loss);
+            let value = training
+                .backward(&model, &x, &labels, &ids, city, epoch, cfg.epochs)
+                .with_context(|| format!("training epoch {} batch {}", epoch + 1, i + 1))?;
             let ramp = if warmup > 0. {
                 ((epoch * nb + i) as f64 / warmup).min(1.)
             } else {
@@ -419,10 +570,18 @@ pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Pat
             let accumulate = (1. + ramp * (acc - 1.)).round_ties_even() as usize;
             // Flush a partial group before validation so checkpoints never lose gradients.
             if pending >= accumulate || i + 1 == nb {
-                optimizer.step_with_bias(lr, mom, progress.warm_bias * (1. - ramp))?;
+                let bias = progress.warm_bias * (1. - ramp);
+                let d = 0.9999 * (1. - (-((progress.updates + 1) as f64) / 2000.).exp());
+                match &mut training {
+                    Training::Host { optimizer, .. } => {
+                        optimizer.step_with_bias(lr, mom, bias)?;
+                        update_ema(&ema, &model, d)?;
+                    }
+                    #[cfg(feature = "gpu")]
+                    Training::Device(device) => device.step(lr, mom, bias, d)?,
+                }
                 pending = 0;
                 progress.updates += 1;
-                update_ema(&ema, &model, progress.updates)?;
             }
             running += value;
             println!(
@@ -432,6 +591,10 @@ pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Pat
                 i + 1,
                 nb
             );
+        }
+        #[cfg(feature = "gpu")]
+        if let Training::Device(device) = &training {
+            device.sync()?;
         }
         let score = evaluate(&ema, &val, cfg.imgsz, cfg.batch, 0.001, 300)?;
         println!("{score}");
@@ -447,7 +610,11 @@ pub fn train(mut cfg: Config, init: Option<SafeTensors>, resume: bool, out: &Pat
         state
             .metadata
             .insert("progress".into(), serde_json::to_string(&progress)?);
-        state.tensors.extend(optimizer.state()?);
+        state.tensors.extend(match &training {
+            Training::Host { optimizer, .. } => optimizer.state()?,
+            #[cfg(feature = "gpu")]
+            Training::Device(device) => device.state()?,
+        });
         state.tensors.extend(
             variables(&model)
                 .into_iter()

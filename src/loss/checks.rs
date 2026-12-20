@@ -6,6 +6,7 @@ use xiyiml::{DType, nn::Module};
 fn sample(task: Task, keypoint_shape: [usize; 2]) -> (TrainingOutput, Vec<Label>) {
     let [k, d] = keypoint_shape;
     let channels = match task {
+        Task::Detect => 6,
         Task::Segment => 38,
         Task::Pose => 6 + k * (d + 2),
         Task::Obb => 7,
@@ -53,6 +54,7 @@ fn sample_labels(task: Task, k: usize) -> Vec<Label> {
             xyxy,
         });
         match task {
+            Task::Detect => (),
             Task::Segment => l.polygon = vec![[x1, y1], [x2, y1], [x2, y2], [x1, y2]],
             Task::Pose => {
                 l.keypoints = (0..k)
@@ -77,6 +79,116 @@ fn sample_labels(task: Task, k: usize) -> Vec<Label> {
         labels.push(l);
     }
     labels
+}
+
+#[cfg(feature = "gpu")]
+#[test]
+#[ignore = "requires a hardware Vulkan adapter"]
+fn device_bce_preserves_small_tails_at_640() -> Result<()> {
+    let gpu = xiyiml_gpu::Gpu::new()?;
+    // A complete 80-class pyramid exercises multiple iterations per lane.
+    // For these confident logits the naive F32 log(1 + exp(-24)) is zero.
+    let mut maps = Vec::new();
+    let mut rows = 0;
+    for stride in STRIDES {
+        let side = 640 / stride;
+        let plane = side * side;
+        rows += plane;
+        let mut values = vec![-24.; 84 * plane];
+        values[4 * plane..5 * plane].fill(24.);
+        maps.push(gpu.upload(&Tensor::from_f32_values(values, vec![1, 84, side, side])?)?);
+    }
+    maps.extend_from_within(..);
+    let targets = gpu.upload(&Tensor::from_f32_values(
+        [0., 1.].repeat(2 * rows),
+        vec![2, rows, 2],
+    )?)?;
+    let (total, gradients) = gpu.yolo_bce(&maps, &targets, 80, [1., 0.5])?;
+    let actual = gpu.download(&[&total, &gradients[0], &gradients[3]])?;
+    let e = (-24_f64).exp();
+    let expected = 1.5 * (rows * 80) as f64 * e.ln_1p();
+    assert!((actual[0].item()? / expected - 1.).abs() < 1e-5);
+    for (grad, gain) in actual[1..].iter().zip([1., 0.5]) {
+        let slope = gain * e / (1. + e);
+        let data = grad.data();
+        assert_eq!(data[0], 0.);
+        let positive = data[4 * 80 * 80];
+        let negative = data.last().unwrap();
+        assert!(
+            (positive / slope + 1.).abs() < 1e-5,
+            "{positive:e} vs -{slope:e}"
+        );
+        assert!(
+            (negative / slope - 1.).abs() < 1e-5,
+            "{negative:e} vs {slope:e}"
+        );
+    }
+    Ok(())
+}
+
+#[cfg(feature = "gpu")]
+#[test]
+#[ignore = "requires a hardware Vulkan adapter"]
+fn device_bce_matches_task_losses_and_gradients() -> Result<()> {
+    let gpu = xiyiml_gpu::Gpu::new()?;
+    for task in [Task::Detect, Task::Segment, Task::Pose, Task::Obb] {
+        for empty in [false, true] {
+            let (out, mut labels) = sample(task, [3, 3]);
+            if empty {
+                labels.clear();
+            }
+            let epoch = if empty { 4 } else { 0 };
+            let flow = (task == Task::Pose).then(|| Flow::new(3)).transpose()?;
+            let leaves = out
+                .one2one
+                .iter()
+                .chain(&out.one2many)
+                .chain(&out.proto)
+                .chain(&out.semantic)
+                .cloned()
+                .collect::<Vec<_>>();
+            let maps = leaves
+                .iter()
+                .map(|t| gpu.upload(t))
+                .collect::<xiyiml::Result<Vec<_>>>()?;
+            let reference = task_loss(&out, &labels, flow.as_ref(), epoch, 5)?;
+            let expected = reference.gradients_optional(&leaves, None, false)?;
+            let before = gpu.transfer_stats();
+            let (value, contribution) =
+                task_loss_device(&out, &labels, flow.as_ref(), epoch, 5, &gpu, &maps)?;
+            let delta = gpu.transfer_stats().since(before);
+            assert_eq!(delta.downloaded_bytes, 4);
+            assert_eq!(
+                delta.uploaded_bytes,
+                2 * 2 * (8 * 12 + 4 * 6 + 2 * 3) * 2 * 4
+            );
+            close(value.item()?, reference.item()?);
+            assert!(value.requires_grad());
+            let cpu_grads = value.gradients_optional(&leaves, None, false)?;
+            let mut seeds = cpu_grads
+                .iter()
+                .map(|g| gpu.upload(g.as_ref().unwrap()))
+                .collect::<xiyiml::Result<Vec<_>>>()?;
+            contribution.apply(&gpu, &mut seeds)?;
+            let combined = gpu.download(&seeds.iter().collect::<Vec<_>>())?;
+            for (i, (actual, target)) in combined.iter().zip(expected).enumerate() {
+                let target = target.unwrap();
+                assert_eq!(actual.shape(), target.shape());
+                for (a, b) in actual.data().iter().zip(target.data()) {
+                    assert!(
+                        (a - b).abs() <= 2e-6 * (1. + b.abs()),
+                        "{task:?} map {i} {a} vs {b}"
+                    );
+                }
+            }
+            eprintln!(
+                "{task:?} empty={empty} CPU {:.7} Vulkan {:.7}",
+                reference.item()?,
+                value.item()?
+            );
+        }
+    }
+    Ok(())
 }
 
 fn l1(t: &Tensor) -> f64 {

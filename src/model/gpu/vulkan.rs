@@ -2,7 +2,8 @@
 //! one fixed-shape program; training exposes one differentiable CPU boundary
 //! for the entire multi-output graph, with explicit XiyiML device VJPs.
 use super::super::{Op, Step};
-use super::Session;
+pub(crate) mod resident;
+use super::{Session, precision::attention_product};
 use std::{cell::RefCell, rc::Rc};
 use xiyiml::{
     DType, Error, Result, Tensor,
@@ -15,6 +16,7 @@ use xiyiml_gpu::{
 
 struct Runtime {
     gpu: Gpu,
+    amp: bool,
     inference: Option<Inference>,
     token: Rc<()>,
 }
@@ -37,11 +39,39 @@ pub fn devices() -> Result<Vec<String>> {
 /// Initialize a hardware adapter. An optional case-insensitive name substring
 /// can pin a specific GPU. A failed selection returns an error.
 pub fn enable(adapter: Option<&str>) -> Result<Session> {
-    let gpu = Gpu::matching(adapter.unwrap_or(""))?;
+    enable_with_precision(adapter, false)
+}
+
+/// Optionally use native F16 products in forward attention. Accumulation,
+/// softmax, weights and the entire backward graph stay in F32.
+/// Use a case-insensitive name substring or a zero-based index such as
+/// `#0` from [devices] to select between identically named adapters.
+pub fn enable_with_precision(adapter: Option<&str>, amp: bool) -> Result<Session> {
+    let selector = adapter.unwrap_or("").trim();
+    let gpu = if let Some(digits) = selector.strip_prefix('#') {
+        let index = digits
+            .parse::<usize>()
+            .ok()
+            .filter(|_| digits.bytes().all(|c| c.is_ascii_digit()))
+            .ok_or_else(|| {
+                Error::InvalidArgument(format!(
+                    "invalid GPU index {selector:?}, expected #0, #1, ..."
+                ))
+            })?;
+        Gpu::at_index(index)?
+    } else {
+        Gpu::matching(selector)?
+    };
     let name = gpu.name().to_owned();
+    if amp && !gpu.supports_f16() {
+        return Err(Error::InvalidArgument(format!(
+            "GPU {name} does not support SHADER_F16 required for --amp"
+        )));
+    }
     let token = Rc::new(());
     ACTIVE.set(Some(Runtime {
         gpu,
+        amp,
         inference: None,
         token: token.clone(),
     }));
@@ -71,6 +101,16 @@ pub fn disable() {
 pub fn enabled() -> bool {
     ACTIVE.with_borrow(Option::is_some)
 }
+pub(crate) fn active_device() -> Result<Gpu> {
+    ACTIVE.with_borrow(|ctx| {
+        ctx.as_ref()
+            .map(|runtime| runtime.gpu.clone())
+            .ok_or_else(|| Error::InvalidArgument("Vulkan has not been enabled".into()))
+    })
+}
+pub(crate) fn mixed_precision() -> bool {
+    ACTIVE.with_borrow(|ctx| ctx.as_ref().is_some_and(|runtime| runtime.amp))
+}
 pub fn transfer_stats() -> Option<TransferStats> {
     ACTIVE.with_borrow(|ctx| ctx.as_ref().map(|c| c.gpu.transfer_stats()))
 }
@@ -87,7 +127,7 @@ pub(super) fn run(
             .ok_or_else(|| Error::InvalidArgument("Vulkan has not been enabled".into()))?;
         if train || xiyiml::is_grad_enabled() {
             runtime.inference = None;
-            train_graph(&runtime.gpu, input, steps, outputs, train)
+            train_graph(&runtime.gpu, input, steps, outputs, train, runtime.amp)
         } else {
             runtime.infer(input, steps, outputs)
         }
@@ -126,7 +166,7 @@ impl Runtime {
             self.inference = None;
             let gpu = &self.gpu;
             let plan = gpu.bind_compute_host(&[input], |slots| {
-                let graph = forward(gpu, &slots[0], steps, false)?;
+                let graph = forward(gpu, &slots[0], steps, false, self.amp)?;
                 Ok(graph.outputs(outputs))
             })?;
             let versions = tensors
@@ -181,6 +221,34 @@ struct Conv {
     pre_activation: Option<DeviceTensor>,
 }
 
+// A clone shares the original device buffers. Ordinary autograd creates
+// fresh snapshots, while resident training reuses them across batches.
+#[derive(Clone)]
+struct Prepared {
+    kernel: GpuConv2d,
+    norm: Option<BatchNorm2dOp>,
+}
+
+impl Prepared {
+    fn new(gpu: &Gpu, step: &Step) -> Result<Self> {
+        match &step.op {
+            Op::Conv(layer) => Ok(Self {
+                kernel: GpuConv2d::from_cpu(gpu, &layer.conv)?,
+                norm: layer
+                    .bn
+                    .as_ref()
+                    .map(|bn| BatchNorm2dOp::from_cpu(gpu, bn))
+                    .transpose()?,
+            }),
+            Op::Transpose(layer) => Ok(Self {
+                kernel: GpuConv2d::from_nd(gpu, layer)?,
+                norm: None,
+            }),
+            _ => Err(Error::InvalidArgument("expected convolution".into())),
+        }
+    }
+}
+
 fn qkv_layout(x: &DeviceTensor) -> Result<DeviceTensor> {
     let s = x.shape();
     let channels = s[1] / 2;
@@ -188,23 +256,51 @@ fn qkv_layout(x: &DeviceTensor) -> Result<DeviceTensor> {
     x.reshape(&[s[0] * heads, 2 * channels / heads, s[2] * s[3]])
 }
 
-fn forward(gpu: &Gpu, input: &DeviceTensor, steps: &[Step], train: bool) -> Result<Graph> {
+fn forward(
+    gpu: &Gpu,
+    input: &DeviceTensor,
+    steps: &[Step],
+    train: bool,
+    amp: bool,
+) -> Result<Graph> {
+    forward_cached(gpu, input, steps, train, amp, None)
+}
+
+fn forward_cached(
+    gpu: &Gpu,
+    input: &DeviceTensor,
+    steps: &[Step],
+    train: bool,
+    amp: bool,
+    prepared: Option<&[Prepared]>,
+) -> Result<Graph> {
     let mut values = Vec::with_capacity(steps.len() + 1);
     values.push(input.clone());
     let mut records = Vec::with_capacity(steps.len());
     let mut params = vec![];
+    let mut prepared = prepared.map(<[Prepared]>::iter);
     for step in steps {
         let x = &values[step.inputs[0]];
         let s = x.shape();
+        let mut convolution = || match &mut prepared {
+            Some(layers) => layers
+                .next()
+                .cloned()
+                .ok_or_else(|| Error::InvalidArgument("incomplete convolution cache".into())),
+            None => Prepared::new(gpu, step),
+        };
         let (y, op) = match &step.op {
             Op::Conv(layer) => {
-                let kernel = GpuConv2d::from_cpu(gpu, &layer.conv)?;
+                let Prepared {
+                    kernel,
+                    norm: device_norm,
+                } = convolution()?;
                 let first = params.len();
                 params.extend(layer.conv.parameters());
                 let mut y = kernel.forward(x)?;
                 let mut norm = None;
                 if let Some(bn) = &layer.bn {
-                    let device = BatchNorm2dOp::from_cpu(gpu, bn)?;
+                    let device = device_norm.expect("prepared affine layer");
                     params.extend([bn.weight.clone(), bn.bias.clone()]);
                     let normalized = device.forward(&y)?;
                     norm = Some((device, y));
@@ -227,7 +323,7 @@ fn forward(gpu: &Gpu, input: &DeviceTensor, steps: &[Step], train: bool) -> Resu
                 )
             }
             Op::Transpose(layer) => {
-                let kernel = GpuConv2d::from_nd(gpu, layer)?;
+                let kernel = convolution()?.kernel;
                 let first = params.len();
                 params.extend(layer.parameters());
                 (
@@ -272,11 +368,10 @@ fn forward(gpu: &Gpu, input: &DeviceTensor, steps: &[Step], train: bool) -> Resu
                     .narrow(1, 0, d / 2)?
                     .scale(1. / ((d / 2) as f32).sqrt())?;
                 let k = qkv.narrow(1, d / 2, d / 2)?;
-                let a = q.transpose(1, 2)?.bmm(&k)?.softmax(2)?;
+                let a = attention_product(&q.transpose(1, 2)?, &k, amp)?.softmax(2)?;
                 let v = &values[step.inputs[1]];
                 (
-                    v.reshape(&[b, d, n])?
-                        .bmm(&a.transpose(1, 2)?)?
+                    attention_product(&v.reshape(&[b, d, n])?, &a.transpose(1, 2)?, amp)?
                         .reshape(v.shape())?,
                     Backward::Attention(a),
                 )
@@ -439,9 +534,10 @@ fn train_graph(
     steps: &[Step],
     outputs: &[usize],
     train: bool,
+    amp: bool,
 ) -> Result<Vec<Tensor>> {
     let input_gpu = gpu.upload(input)?;
-    let graph = gpu.segment_ops(|| forward(gpu, &input_gpu, steps, train))?;
+    let graph = gpu.segment_ops(|| forward(gpu, &input_gpu, steps, train, amp))?;
     if train {
         graph.sync_stats(gpu)?;
     }

@@ -4,11 +4,15 @@
 
 #[cfg(test)]
 mod checks;
+#[cfg(feature = "gpu")]
+mod device;
 mod flow;
 mod obb;
 mod pose;
 mod segment;
 
+#[cfg(feature = "gpu")]
+pub(crate) use device::task_loss_device;
 pub use flow::Flow;
 use pose::Pose;
 use segment::Segment;
@@ -116,6 +120,28 @@ struct Positive {
     row: usize,
     target: usize,
     weight: f64,
+}
+
+// Assignment and geometry are shared. A device classifier consumes the
+// sparse positives directly, without constructing a dense CPU class matrix.
+struct Classes<'a> {
+    flat: &'a Tensor,
+    positives: &'a [Positive],
+    targets: &'a [Target],
+    nc: usize,
+}
+
+type Classifier<'a> = dyn FnMut(Classes<'_>, bool, f64) -> Result<Tensor> + 'a;
+
+fn cpu_bce(data: Classes<'_>, _one_to_one: bool, _scale: f64) -> Result<Tensor> {
+    let rows = data.flat.shape()[0];
+    let mut scores = vec![0.; rows * data.nc];
+    for p in data.positives {
+        scores[p.row * data.nc + data.targets[p.target].class] = p.weight;
+    }
+    let labels = Tensor::new_with_dtype(scores, [rows, data.nc], data.flat.dtype())?;
+    let logits = data.flat.narrow(1, 4, data.nc)?;
+    Ok(binary_cross_entropy_with_logits(&logits, &labels)?.scale(0.5 * logits.numel() as f64)?)
 }
 
 enum Head<'a> {
@@ -275,7 +301,12 @@ impl Criterion<'_> {
         Ok(positives)
     }
 
-    fn branch_loss(&self, levels: &[Tensor; 3], one_to_one: bool) -> Result<Tensor> {
+    fn branch_loss(
+        &self,
+        levels: &[Tensor; 3],
+        one_to_one: bool,
+        classify: &mut Classifier<'_>,
+    ) -> Result<Tensor> {
         let (points, targets, classes) = (self.points, self.targets, self.nc);
         let shape = levels[0].shape();
         let (batch, channels) = (shape[0], shape[1]);
@@ -289,7 +320,6 @@ impl Criterion<'_> {
             .permute(&[0, 2, 1])?
             .reshape(&[rows, channels])?;
         let positives = no_grad(|| self.assign(&flat, one_to_one))?;
-        let mut scores = vec![0.; rows * classes];
         let mut indices = Vec::with_capacity(positives.len());
         let mut centers = Vec::new();
         let mut gt = Vec::new();
@@ -302,7 +332,6 @@ impl Criterion<'_> {
         } in &positives
         {
             let t = targets[target];
-            scores[row * classes + t.class] = weight;
             indices.push(row);
             let Anchor { x, y, stride: s } = points[row % points.len()];
             centers.extend([x / s, y / s, x / s, y / s]);
@@ -311,10 +340,16 @@ impl Criterion<'_> {
             weights.push(weight);
         }
         let scale = batch as f64 / weights.iter().sum::<f64>().max(1.);
-        let labels = Tensor::new_with_dtype(scores, [rows, classes], flat.dtype())?;
-        let logits = flat.narrow(1, 4, classes)?;
-        let cls = binary_cross_entropy_with_logits(&logits, &labels)?
-            .scale(0.5 * logits.numel() as f64)?;
+        let cls = classify(
+            Classes {
+                flat: &flat,
+                positives: &positives,
+                targets,
+                nc: classes,
+            },
+            one_to_one,
+            scale,
+        )?;
         let n = indices.len();
         // Gather once before slicing geometry and auxiliary channels. Empty
         // batches still connect every head to the graph via zero terms.
@@ -370,10 +405,11 @@ impl Criterion<'_> {
         one: &[Tensor; 3],
         epoch: usize,
         epochs: usize,
+        classify: &mut Classifier<'_>,
     ) -> Result<Tensor> {
         let gain = many_gain(epoch, epochs);
-        let a = self.branch_loss(many, false)?;
-        let b = self.branch_loss(one, true)?;
+        let a = self.branch_loss(many, false, classify)?;
+        let b = self.branch_loss(one, true, classify)?;
         Ok(a.scale(gain)?.add(&b.scale(1. - gain)?)?)
     }
 }
@@ -442,6 +478,17 @@ pub fn task_loss(
     epoch: usize,
     epochs: usize,
 ) -> Result<Tensor> {
+    task_loss_with(out, labels, flow, epoch, epochs, &mut cpu_bce)
+}
+
+fn task_loss_with(
+    out: &TrainingOutput,
+    labels: &[Label],
+    flow: Option<&Flow>,
+    epoch: usize,
+    epochs: usize,
+    classify: &mut Classifier<'_>,
+) -> Result<Tensor> {
     let nc = out.nc;
     let targets: Vec<_> = labels.iter().map(|l| l.target).collect();
     let extra = match out.task {
@@ -494,7 +541,7 @@ pub fn task_loss(
         nc,
         head,
     }
-    .total(&out.one2many, &out.one2one, epoch, epochs)
+    .total(&out.one2many, &out.one2one, epoch, epochs, classify)
 }
 
 /// Returns a scalar, batch-scaled training loss. Each branch is ordered P3,
@@ -521,7 +568,7 @@ pub fn detection_loss(
         nc,
         head: Head::Detect,
     }
-    .total(many, one, epoch, epochs)
+    .total(many, one, epoch, epochs, &mut cpu_bce)
 }
 
 #[cfg(test)]
